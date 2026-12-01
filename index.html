@@ -1,0 +1,1899 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="default">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Word Stones — build words on the stone board</title>
+<meta name="description" content="A solo word board that fills your screen: build words off the starter word, chase Double and Triple squares, clear boards to bank Runes that never reset. Free to play.">
+<link rel="canonical" href="https://wordstones.goldtouchstudio.com/">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔤</text></svg>">
+<meta property="og:title" content="Word Stones — build words on the stone board">
+<meta property="og:description" content="Build words off the starter word, chase the bonus squares, clear the board and bank Runes that never reset. Free to play.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://wordstones.goldtouchstudio.com/">
+<meta name="twitter:card" content="summary">
+<style>
+  :root{
+    --bg:#0b1220; --ink:#e8eef7; --muted:#93a5bd; --accent:#f4b942; --on-accent:#1a1405;
+    --panel:#16233a; --board:#0e1930; --cell:#1d2c47; --tile:#2b3c5f; --ok:#37d67a; --bad:#ef476f;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;min-height:100vh;}
+  .wrap{max-width:560px;margin:0 auto;padding:0 10px 8px;}
+  /* slim header */
+  .topbar{display:flex;align-items:center;gap:8px;padding:8px 2px 4px;}
+  .logo{font-size:20px;font-weight:800;letter-spacing:-.5px;white-space:nowrap;}
+  .logo span{color:var(--accent);}
+  .hud{display:flex;gap:5px;flex:1;justify-content:center;flex-wrap:nowrap;overflow:hidden;}
+  .hud .stat{background:var(--panel);border-radius:9px;padding:3px 8px;font-size:13px;font-weight:700;text-align:center;white-space:nowrap;}
+  .hud .stat small{display:block;font-size:9px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;}
+  #pauseBtn{flex:none;width:44px;height:44px;border:none;border-radius:12px;background:var(--panel);color:var(--ink);font-size:19px;cursor:pointer;}
+  /* play screen */
+  #goalLine{text-align:center;font-size:14.5px;font-weight:700;margin:4px 0 2px;}
+  #goalLine .sub{display:block;font-size:12.5px;color:var(--muted);font-weight:600;}
+  #modeToggle{color:var(--accent);text-decoration:underline;cursor:pointer;font-weight:800;}
+  #board{display:grid;grid-template-columns:repeat(11,1fr);gap:3px;width:min(97.5vw,540px);margin:6px auto 2px;padding:6px;background:var(--board);border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.28);user-select:none;touch-action:manipulation;}
+  #board.shake{animation:shakeX .5s ease both;}
+  @keyframes shakeX{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(3px)}30%,50%,70%{transform:translateX(-5px)}40%,60%{transform:translateX(5px)}}
+  .cell{aspect-ratio:1;border-radius:18%;background:var(--cell);position:relative;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:clamp(14px,4.9vw,27px);text-transform:uppercase;cursor:pointer;box-shadow:inset 0 -2px 0 rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.08);}
+  .cell .pl{position:absolute;top:1px;left:0;right:0;text-align:center;font-size:clamp(7px,2vw,10px);font-weight:800;letter-spacing:.4px;pointer-events:none;}
+  .cell .pv{position:absolute;right:2px;bottom:0;font-size:clamp(7px,1.9vw,10px);font-weight:700;opacity:.8;pointer-events:none;}
+  .cell.pDL{background:#27507e;color:#a9d3ff;}
+  .cell.pTL{background:#123f74;color:#cfe8ff;}
+  .cell.pDW{background:#6e2a47;color:#ffc7da;}
+  .cell.pTW{background:#9c1c40;color:#ffd7e2;}
+  .cell.pST{background:#8a6d1f;color:#ffedb0;}
+  .cell.filled{background:var(--tile);color:var(--ink);box-shadow:inset 0 -3px 0 rgba(0,0,0,.3),inset 0 2px 0 rgba(255,255,255,.14);}
+  .cell.house{background:#232f47;color:#aebdd6;box-shadow:inset 0 -2px 0 rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.06);}
+  .cell.pending{background:var(--accent);color:var(--on-accent);box-shadow:0 3px 8px rgba(0,0,0,.35),inset 0 -3px 0 rgba(0,0,0,.2);transform:translateY(-2px);}
+  .cell.blankT .pv{display:none;}
+  .cell.blankT::after{content:"";position:absolute;left:50%;bottom:3px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:currentColor;opacity:.65;}
+  .cell.pop{animation:popIn .25s ease both;}
+  @keyframes popIn{0%{transform:scale(.6)}100%{transform:scale(1)}}
+  .cell.crumble{animation:crumbleA .7s ease-in forwards;}
+  @keyframes crumbleA{to{transform:translateY(30px) rotate(10deg) scale(.55);opacity:0;}}
+  #msg{text-align:center;min-height:24px;font-size:15px;font-weight:700;color:var(--accent);margin:3px 0 1px;padding:0 6px;}
+  #msg.bad{color:var(--bad);}
+  /* rack + actions */
+  #rack{display:flex;gap:6px;justify-content:center;margin:6px auto 2px;min-height:60px;}
+  .rtile{width:min(12.3vw,56px);height:min(13.5vw,62px);border:none;border-radius:12px;background:var(--tile);color:var(--ink);font-size:clamp(21px,6.2vw,30px);font-weight:800;font-family:inherit;position:relative;cursor:pointer;box-shadow:inset 0 -3px 0 rgba(0,0,0,.3),inset 0 2px 0 rgba(255,255,255,.14);text-transform:uppercase;touch-action:manipulation;}
+  .rtile .pv{position:absolute;right:4px;bottom:2px;font-size:11px;font-weight:700;opacity:.8;}
+  .rtile.sel{outline:3px solid var(--accent);transform:translateY(-7px);background:#3a5079;}
+  .rtile.swapSel{outline:3px solid var(--bad);transform:translateY(-7px);}
+  .rtile.used{visibility:hidden;}
+  .rtile.blankT{color:var(--accent);}
+  .actions{display:flex;gap:6px;justify-content:center;margin:6px auto 2px;max-width:540px;}
+  .btn{background:var(--panel);color:var(--ink);border:none;border-radius:12px;padding:12px 10px;font-size:14.5px;font-weight:800;cursor:pointer;font-family:inherit;touch-action:manipulation;min-height:50px;box-shadow:0 2px 8px rgba(0,0,0,.18);}
+  .btn:active{transform:scale(.97);}
+  .btn.primary{background:var(--accent);color:var(--on-accent);}
+  .btn:disabled{opacity:.45;cursor:default;}
+  #playBtn{flex:1.7;font-size:19px;letter-spacing:.5px;}
+  .actions .btn{flex:1;}
+  /* teach toast */
+  #teachToast{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);z-index:90;background:var(--accent);color:var(--on-accent);font-weight:800;font-size:16px;padding:12px 18px;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.45);pointer-events:none;text-align:center;max-width:92vw;}
+  #teachToast[hidden]{display:none;}
+  /* below-fold (hidden while playing) */
+  .pitch{text-align:center;font-size:15.5px;color:var(--muted);max-width:460px;margin:10px auto 4px;}
+  .workshop{text-align:center;margin:14px 0 4px;}
+  .workshop a{color:var(--accent);font-weight:700;}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin:8px 0 4px;}
+  body.playing .pitch,body.playing .workshop,body.playing footer{display:none;}
+  /* panels */
+  .panel{background:var(--panel);border-radius:16px;padding:18px;max-width:520px;margin:12px auto;box-shadow:0 8px 24px rgba(0,0,0,.25);}
+  .panel h3{margin-bottom:8px;font-size:19px;}
+  .panel p{margin:7px 0;font-size:15px;}
+  .panel .btn{margin-top:10px;}
+  .shop-item{display:flex;gap:10px;align-items:center;justify-content:space-between;border-top:1px solid rgba(255,255,255,.09);padding:11px 0;}
+  .shop-item .nm{font-weight:800;}
+  .shop-item .ds{font-size:13.5px;color:var(--muted);line-height:1.45;}
+  .shop-item .buy{flex:none;background:var(--accent);color:var(--on-accent);border:none;border-radius:999px;padding:10px 15px;font-weight:800;cursor:pointer;font-family:inherit;min-height:44px;}
+  .shop-item .buy:disabled{background:#2c3a55;color:#9fe8b1;cursor:default;}
+  .theme-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0;}
+  .theme-btn{background:var(--board);color:var(--ink);border:3px solid transparent;border-radius:14px;padding:10px;cursor:pointer;font-family:inherit;text-align:left;touch-action:manipulation;}
+  .theme-btn.active{border-color:var(--accent);}
+  .theme-btn .tn{font-weight:800;font-size:15px;display:block;margin-bottom:6px;}
+  .theme-btn .sw{display:inline-block;width:18px;height:18px;border-radius:5px;margin-right:4px;box-shadow:inset 0 -2px 0 rgba(0,0,0,.25);}
+  .sound-opt{display:block;font-size:15.5px;padding:7px 0;cursor:pointer;}
+  .sound-opt input{margin-right:8px;transform:scale(1.25);}
+  #profileNameInput{width:100%;padding:12px;border-radius:10px;border:1px solid #3a4a6b;background:var(--board);color:var(--ink);font-size:16px;font-family:inherit;margin:6px 0 10px;}
+  .avatar-opts{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0;}
+  .avatar-opts button{font-size:24px;width:48px;height:48px;border-radius:12px;border:3px solid transparent;background:var(--board);cursor:pointer;}
+  .avatar-opts button.active{border-color:var(--accent);}
+  /* pause menu + overlays */
+  #pauseMenu,#overlay,#blankPicker{position:fixed;inset:0;z-index:9400;background:rgba(5,8,16,.9);display:flex;align-items:flex-start;justify-content:center;padding:20px 14px;overflow:auto;}
+  #pauseMenu[hidden],#overlay[hidden],#blankPicker[hidden]{display:none;}
+  .menu-card,.overlay-card{background:var(--panel);border-radius:18px;max-width:440px;width:100%;padding:22px 20px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.5);}
+  .menu-card h2,.overlay-card h2{margin-bottom:12px;font-size:24px;}
+  .menu-card p,.overlay-card p{margin:8px 0;font-size:15.5px;}
+  .mbtn{display:block;width:100%;background:var(--board);color:var(--ink);border:none;border-radius:12px;padding:14px;font-size:16.5px;font-weight:800;cursor:pointer;font-family:inherit;margin:7px 0;min-height:52px;touch-action:manipulation;}
+  .mbtn.primary{background:var(--accent);color:var(--on-accent);}
+  .mbtn:active{transform:scale(.98);}
+  #blankGrid{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;margin-top:12px;}
+  #blankGrid button{background:var(--board);color:var(--ink);border:none;border-radius:10px;padding:13px 0;font-size:19px;font-weight:800;cursor:pointer;font-family:inherit;}
+  /* start gate */
+  #startGate{position:fixed;inset:0;z-index:9300;background:rgba(5,8,16,.93);display:flex;align-items:center;justify-content:center;padding:18px;}
+  #startGate[hidden]{display:none;}
+  .gate-card{background:var(--panel);border-radius:20px;max-width:440px;width:100%;padding:30px 24px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.5);}
+  .gate-card h2{font-size:32px;font-weight:800;letter-spacing:-.5px;}
+  .gate-card h2 span{color:var(--accent);}
+  .gate-card p{margin:10px 0;font-size:16.5px;}
+  .gate-start{display:block;width:100%;background:var(--accent);color:var(--on-accent);border:none;border-radius:999px;padding:17px;font-size:20px;font-weight:800;cursor:pointer;font-family:inherit;margin-top:14px;min-height:60px;}
+  .gate-start:active{transform:scale(.98);}
+</style>
+<style>
+/* ===== GRAPHICS STANDARD 2026-11-30 — presentation only =====
+   Consistent top-left light, ivory-bevel tiles, letterpress letters,
+   recessed board, rack tray shadow, layered warm background, gloss UI.
+   All gradients are translucent overlays on the theme variables, so the
+   four board themes and every letter colour (contrast) are unchanged. */
+  body{
+    background-image:
+      radial-gradient(120% 55% at 50% 42%, rgba(0,0,0,0) 55%, rgba(0,0,0,.34) 100%),
+      radial-gradient(90% 46% at 12% -6%, rgba(244,185,66,.16), rgba(244,185,66,0) 55%),
+      radial-gradient(70% 40% at 95% 0%, rgba(255,255,255,.07), rgba(255,255,255,0) 55%),
+      linear-gradient(165deg, rgba(255,255,255,.06), rgba(255,255,255,0) 34%, rgba(0,0,0,.20));
+    background-attachment:fixed;
+  }
+  /* ---- board: recessed, framed, ambient occlusion in the seams ---- */
+  #board{
+    background-image:linear-gradient(150deg, rgba(255,255,255,.10), rgba(255,255,255,0) 38%, rgba(0,0,0,.26));
+    border:1px solid rgba(255,255,255,.10); border-top-color:rgba(255,255,255,.20);
+    box-shadow:inset 0 3px 10px rgba(0,0,0,.55), inset 0 -2px 4px rgba(255,255,255,.05),
+      inset 3px 0 8px rgba(0,0,0,.30), inset -3px 0 8px rgba(0,0,0,.30),
+      0 16px 36px rgba(0,0,0,.48), 0 4px 10px rgba(0,0,0,.35);
+  }
+  .cell{
+    background-image:linear-gradient(145deg, rgba(255,255,255,.10), rgba(255,255,255,0) 45%, rgba(0,0,0,.16));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.12), inset 0 -2px 3px rgba(0,0,0,.38),
+      inset 2px 0 3px rgba(0,0,0,.16), inset -2px 0 3px rgba(0,0,0,.10);
+  }
+  .cell::before{ /* top-left gloss cap on every square */
+    content:""; position:absolute; left:6%; right:6%; top:4%; height:42%;
+    border-radius:40%; pointer-events:none;
+    background:linear-gradient(180deg, rgba(255,255,255,.13), rgba(255,255,255,0));
+  }
+  /* ---- premium squares: sheen over their own hues (still unmistakable) ---- */
+  .cell.pDL,.cell.pTL,.cell.pDW,.cell.pTW,.cell.pST{
+    background-image:linear-gradient(145deg, rgba(255,255,255,.30), rgba(255,255,255,.06) 42%, rgba(0,0,0,.20));
+    box-shadow:inset 0 2px 0 rgba(255,255,255,.34), inset 0 -3px 4px rgba(0,0,0,.34),
+      inset 2px 0 3px rgba(255,255,255,.10), 0 2px 4px rgba(0,0,0,.28);
+    text-shadow:0 1px 1px rgba(0,0,0,.35);
+  }
+  /* ---- tiles on the board: ivory bevel + letterpress + drop shadow ---- */
+  .cell.filled{
+    background-image:linear-gradient(150deg, rgba(255,246,220,.20), rgba(255,246,220,0) 42%, rgba(0,0,0,.22));
+    box-shadow:inset 0 2px 0 rgba(255,246,220,.38), inset 0 -4px 0 rgba(0,0,0,.40),
+      inset 2px 0 0 rgba(255,246,220,.12), inset -2px 0 0 rgba(0,0,0,.20),
+      0 3px 5px rgba(0,0,0,.42);
+    text-shadow:0 -1px 1px rgba(0,0,0,.55), 0 1px 0 rgba(255,255,255,.15);
+  }
+  .cell.house{
+    background-image:linear-gradient(150deg, rgba(255,255,255,.07), rgba(255,255,255,0) 45%, rgba(0,0,0,.18));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.10), inset 0 -3px 0 rgba(0,0,0,.36), 0 2px 3px rgba(0,0,0,.30);
+    text-shadow:0 -1px 1px rgba(0,0,0,.45), 0 1px 0 rgba(255,255,255,.08);
+  }
+  .cell.pending{
+    background-image:linear-gradient(150deg, rgba(255,255,255,.38), rgba(255,255,255,.05) 45%, rgba(0,0,0,.16));
+    box-shadow:inset 0 2px 0 rgba(255,255,255,.55), inset 0 -4px 0 rgba(0,0,0,.24),
+      0 6px 12px rgba(0,0,0,.45);
+    text-shadow:0 1px 0 rgba(255,255,255,.35), 0 -1px 1px rgba(0,0,0,.22);
+  }
+  /* ---- rack: recessed tray + tiles with the same bevel treatment ---- */
+  #rack{
+    padding:8px 8px 10px; border-radius:16px;
+    background-image:linear-gradient(165deg, rgba(255,255,255,.07), rgba(255,255,255,0) 40%, rgba(0,0,0,.24));
+    background-color:var(--board);
+    border:1px solid rgba(255,255,255,.08); border-top-color:rgba(255,255,255,.16);
+    box-shadow:inset 0 3px 9px rgba(0,0,0,.50), inset 0 -1px 0 rgba(255,255,255,.05), 0 10px 22px rgba(0,0,0,.38);
+  }
+  .rtile{
+    background-image:linear-gradient(150deg, rgba(255,246,220,.22), rgba(255,246,220,0) 42%, rgba(0,0,0,.24));
+    box-shadow:inset 0 2px 0 rgba(255,246,220,.40), inset 0 -4px 0 rgba(0,0,0,.42),
+      inset 2px 0 0 rgba(255,246,220,.12), inset -2px 0 0 rgba(0,0,0,.20),
+      0 5px 10px rgba(0,0,0,.45);
+    text-shadow:0 -1px 1px rgba(0,0,0,.55), 0 1px 0 rgba(255,255,255,.15);
+  }
+  .rtile.sel{
+    background-image:linear-gradient(150deg, rgba(255,246,220,.26), rgba(255,246,220,0) 42%, rgba(0,0,0,.18));
+    box-shadow:inset 0 2px 0 rgba(255,246,220,.45), inset 0 -4px 0 rgba(0,0,0,.36), 0 10px 16px rgba(0,0,0,.50);
+  }
+  /* ---- UI: gradient surfaces, 1px top border-light, soft shadows ---- */
+  .panel,.menu-card,.overlay-card,.gate-card{
+    background-image:linear-gradient(160deg, rgba(255,255,255,.10), rgba(255,255,255,.02) 42%, rgba(0,0,0,.16));
+    border:1px solid rgba(255,255,255,.09); border-top:1px solid rgba(255,255,255,.22);
+    box-shadow:0 18px 42px rgba(0,0,0,.42), 0 4px 10px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.08);
+  }
+  .btn,.mbtn,#pauseBtn,.hud .stat,.theme-btn,.avatar-opts button,#blankGrid button{
+    background-image:linear-gradient(165deg, rgba(255,255,255,.12), rgba(255,255,255,0) 46%, rgba(0,0,0,.14));
+    border-top:1px solid rgba(255,255,255,.18);
+    box-shadow:0 4px 10px rgba(0,0,0,.26), inset 0 1px 0 rgba(255,255,255,.08);
+  }
+  .btn.primary,.mbtn.primary,.gate-start,.shop-item .buy{
+    background-image:linear-gradient(165deg, rgba(255,255,255,.42), rgba(255,255,255,.06) 46%, rgba(0,0,0,.14));
+    border-top:1px solid rgba(255,255,255,.55);
+    box-shadow:0 6px 14px rgba(0,0,0,.32), inset 0 1px 0 rgba(255,255,255,.45);
+    text-shadow:0 1px 0 rgba(255,255,255,.25);
+  }
+  .logo{text-shadow:0 2px 6px rgba(0,0,0,.45);}
+  #teachToast{background-image:linear-gradient(165deg, rgba(255,255,255,.35), rgba(255,255,255,0) 50%, rgba(0,0,0,.10));}
+  /* ---- start hero: gentle gloss sweep ---- */
+  .gate-card{position:relative; overflow:hidden;}
+  .gate-card::after{
+    content:""; position:absolute; top:-20%; bottom:-20%; left:-35%; width:45%;
+    pointer-events:none; transform:rotate(18deg);
+    background:linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.14), rgba(255,255,255,0));
+    animation:gateSweep 3.8s ease-in-out infinite alternate;
+  }
+  @keyframes gateSweep{from{left:-35%;}to{left:95%;}}
+  @media (prefers-reduced-motion: reduce){ .gate-card::after{animation:none;} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="screen">
+    <div class="topbar">
+      <div class="logo">🔤 Word<span>Stones</span></div>
+      <div class="hud">
+        <div class="stat"><small>Runes</small><span id="bank">0</span></div>
+        <div class="stat"><small>Circle Lv</small><span id="circleLvl">1</span></div>
+        <div class="stat"><small>Streak</small><span id="streak">0</span></div>
+        <div class="stat"><small>Hints</small><span id="hintCount">0</span></div>
+      </div>
+      <button type="button" id="pauseBtn" aria-label="Pause and options">⏸</button>
+    </div>
+    <main class="stage">
+      <div id="goalLine"></div>
+      <div id="board" aria-label="Word board"></div>
+      <div id="msg" aria-live="polite"></div>
+      <div id="rack" aria-label="Your letter tiles"></div>
+      <div class="actions">
+        <button type="button" class="btn" id="recallBtn">↩ Recall</button>
+        <button type="button" class="btn" id="shuffleBtn">🔀 Shuffle</button>
+        <button type="button" class="btn" id="swapBtn">🔁 Swap</button>
+        <button type="button" class="btn" id="hintBtn">💡 Hint</button>
+        <button type="button" class="btn primary" id="playBtn">PLAY</button>
+      </div>
+      <div id="teachToast" hidden></div>
+    </main>
+  </div>
+
+  <p class="pitch">Build words off the starter word, chase the Double and Triple squares, and clear the board to bank Runes that never reset.</p>
+  <section class="workshop">
+    <p class="workshop-main"><a href="https://www.sglifeinsurance.com/apps/">More Life Apps</a> · <a href="https://www.sglifeinsurance.com/games/">Play Games</a></p>
+  </section>
+  <footer>Word Stones — the word board that keeps what you earn.<br>Made in Las Vegas.</footer>
+</div>
+
+<div id="pauseMenu" hidden>
+  <div class="menu-card">
+    <h2>⏸ Paused</h2>
+    <button type="button" class="mbtn primary" id="resumeBtn">▶ Keep playing</button>
+    <button type="button" class="mbtn" id="menuModeBtn">📅 Today's Daily Board</button>
+    <button type="button" class="mbtn" id="menuHardBtn">🎯 Hard Boards: Off</button>
+    <button type="button" class="mbtn" id="menuHelpBtn">? How to Play</button>
+    <button type="button" class="mbtn" id="menuShopBtn">⬆ Upgrade Shop — spend Runes</button>
+    <button type="button" class="mbtn" id="menuBoostBtn">⚡ Runes Packs</button>
+    <button type="button" class="mbtn" id="menuThemeBtn">🎨 Board Themes</button>
+    <button type="button" class="mbtn" id="menuSoundBtn">🔊 Sound</button>
+    <button type="button" class="mbtn" id="menuProfileBtn">👤 Profile</button>
+    <button type="button" class="mbtn" id="menuShareBtn">📤 Share</button>
+    <button type="button" class="mbtn" id="menuRestartBtn">↻ Restart this board</button>
+  </div>
+</div>
+
+<div class="panel" id="helpPanel" hidden>
+  <h3>How to Play</h3>
+  <p><b>The board never starts blank.</b> Every board opens with a word already carved through the middle — your job is to build off its letters, crossword-style.</p>
+  <p><b>Play:</b> tap a tile in your rack, then tap a square to lay it. Your tiles must land in <b>one straight line</b> (one row or one column), touch the words already on the board, and every word they make — the main word <i>and</i> every little word they cross — must be a real word. Then tap <b>PLAY</b>. The PLAY button shows your score before you commit.</p>
+  <p><b>Bonus squares</b> only count for tiles laid on them this turn: <b>DL</b> doubles the letter, <b>TL</b> triples it, <b>DW</b> doubles the whole word, <b>TW</b> triples it, and the centre ★ doubles the word. A blank tile (★ in your rack) can be any letter but scores 0.</p>
+  <p><b>Bingo:</b> use all 7 rack tiles in one play for a <b>+35</b> bonus.</p>
+  <p><b>Buttons:</b> ↩ <b>Recall</b> picks your tiles back up (free). 🔀 <b>Shuffle</b> stirs your rack (free). 🔁 <b>Swap</b> trades tiles with the bag — it costs one of your plays. 💡 <b>Hint</b> spends a Hint Stone and finds a real word you can play right now.</p>
+  <p><b>Levels:</b> each board is a level. Reach the target score within <b>12 plays</b> (14 with Extra Plays) to clear it — the board crumbles and the next one rises with a new starter word and a higher target. Miss the target and you simply retry the level.</p>
+  <p><b>📅 Daily Board:</b> one seeded board a day — same starter word and tiles for everyone. Clear it to grow your streak. Miss a day and your first miss is forgiven free; a Streak Shield covers the next one.</p>
+  <p><b>Runes:</b> clearing a board pays <b>20 Runes + 1 per 5 points</b> scored (Daily Board: <b>40 + 1 per 5</b>). Hard Boards pay double. Your bank <b>never resets</b>, and your Circle Level keeps rising.</p>
+  <p><b>Your record:</b> <span id="statsLine">0 boards played · 0 cleared</span></p>
+  <button type="button" class="btn" id="helpClose">Close</button>
+</div>
+
+<div class="panel" id="proPanel" hidden>
+  <h3>⭐ Go further — packs &amp; the upgrade shelf</h3>
+  <p><b>Word Stones is free to play</b> — the Levels, the Daily Board and the Classic Slate theme are all free, forever. The one-time $6.99 <b>Full Game</b> unlock opens the deeper content marked below — one payment, yours forever, no subscription. Already owned the game before? You keep everything, grandfathered — nothing to pay, nothing lost.</p>
+  <p>🎯 <b>Hard Boards</b> <i>(Full Game unlock)</i> — higher targets and trickier starter words. Hard board clears pay <b>double Runes</b>.</p>
+  <p>💡 <b>Free hints on Level boards</b> <i>(Full Game unlock)</i> — with the Full Game, the 💡 Hint button never spends your Hint Stones on Level boards. The Daily Board still spends them as always.</p>
+  <p>🎨 <b>Board themes</b> — four full looks for your board and tiles. Classic Slate is free; the other three come with the <i>Full Game unlock</i>.</p>
+  <p>➕ <b>Extra Plays</b>, ✨ <b>Vowel Charm</b>, 💡 <b>Hint Stones</b> and 🛡 <b>Streak Shields</b> live on the upgrade shelf — buy them outright in the 🛒 Store, or with Runes in the Upgrade Shop. Everything can also be earned by playing; buying is only a shortcut.</p>
+  <button type="button" class="btn" id="proClose">Close</button>
+</div>
+
+<div class="panel" id="shopPanel" hidden>
+  <h3>⬆ Upgrade Shop — spend your Runes</h3>
+  <p>Permanent upgrades last forever. Your bank: <b><span id="shopBank">0</span> Runes</b></p>
+  <p style="font-size:13px;">Your items and progress save automatically.</p>
+  <div id="shopItems"></div>
+  <button type="button" class="btn" id="shopClose" style="margin-top:12px;">Close shop</button>
+</div>
+
+<div class="panel" id="boostPanel" hidden>
+  <h3>⚡ Boosts — Runes packs</h3>
+  <p>Short on Runes? Boost packs top up your bank with the same Runes you earn by playing — they spend on the upgrade shop, hints and extras exactly the same way. <b>Buying is only a shortcut, never a requirement</b> — everything here can be earned by playing.</p>
+  <p style="font-size:13px;">Your items and progress save automatically.</p>
+  <div id="boostItems"></div>
+  <button type="button" class="btn" id="boostClose" style="margin-top:12px;">Close</button>
+</div>
+
+<div class="panel" id="themePanel" hidden>
+  <h3>🎨 Themes — board &amp; tiles</h3>
+  <p>Four full looks. Classic Slate is free; the other three come with the Full Game unlock. Your choice saves on this device.</p>
+  <div class="theme-grid" id="themeGrid"></div>
+  <button type="button" class="btn" id="themeClose">Close</button>
+</div>
+
+<div class="panel" id="soundPanel" hidden>
+  <h3>🔊 Sound</h3>
+  <p>Want your own music? Start it in Apple Music or Spotify, then play — our sounds won't stop it. Turn Sound Effects off for music only.</p>
+  <label class="sound-opt"><input type="checkbox" id="sfxToggle"> Sound Effects</label>
+  <p style="margin-top:10px;"><b>Built-in music</b> — gentle loops the game makes itself, no downloads. It starts <b>Off</b> by default, so your own music is never overridden.</p>
+  <label class="sound-opt"><input type="radio" name="musicOpt" value="0"> Off</label>
+  <label class="sound-opt"><input type="radio" name="musicOpt" value="1"> Track 1 — Focus — Single Tones</label>
+  <label class="sound-opt"><input type="radio" name="musicOpt" value="2"> Track 2 — Focus — Intervals</label>
+  <label class="sound-opt"><input type="radio" name="musicOpt" value="3"> Track 3 — Focus — Slow Pads</label>
+  <button type="button" class="btn" id="soundClose" style="margin-top:12px;">Close</button>
+</div>
+
+<div class="panel" id="profilePanel" hidden>
+  <h3>👤 Your profile</h3>
+  <p>Your name and picture live only on this device — they are never uploaded anywhere. They show in the messages you share.</p>
+  <label for="profileNameInput"><b>Display name</b></label>
+  <input type="text" id="profileNameInput" maxlength="24" placeholder="e.g. Alex">
+  <p><b>Pick a picture</b></p>
+  <div class="avatar-opts" id="avatarOpts"></div>
+  <button type="button" class="btn" id="photoBtn">📷 Use my photo</button>
+  <button type="button" class="btn" id="photoRemoveBtn">Remove photo</button>
+  <input type="file" id="photoInput" accept="image/*" hidden>
+  <h3 style="margin-top:14px;">Your stats</h3>
+  <p id="profileStats"></p>
+  <button type="button" class="btn primary" id="profileSave">Save profile</button>
+  <button type="button" class="btn" id="profileClose" style="margin-left:6px;">Close</button>
+</div>
+
+<div class="panel" id="sharePanel" hidden>
+  <h3>📤 Share Word Stones</h3>
+  <p id="sharePreview"></p>
+  <button type="button" class="btn primary" id="shareScoreBtn" style="margin:4px 4px 4px 0;">📣 Share my score</button>
+  <button type="button" class="btn" id="shareGameBtn" style="margin:4px 0;">🎮 Share the game</button>
+  <p style="margin-top:10px;">Or send it to:</p>
+  <a class="btn" id="shareFb" href="#" target="_blank" rel="noopener" style="margin:4px 4px 4px 0;">Facebook</a>
+  <a class="btn" id="shareX" href="#" target="_blank" rel="noopener" style="margin:4px 4px 4px 0;">X</a>
+  <a class="btn" id="shareWa" href="#" target="_blank" rel="noopener" style="margin:4px 0;">WhatsApp</a>
+  <button type="button" class="btn" id="shareCopyBtn" style="margin:4px 0 4px 4px;">🔗 Copy link</button>
+  <br>
+  <button type="button" class="btn" id="shareClose" style="margin-top:12px;">Close</button>
+</div>
+
+<div id="overlay" hidden>
+  <div class="overlay-card" id="overlayCard"></div>
+</div>
+
+<div id="blankPicker" hidden>
+  <div class="menu-card">
+    <h2>Blank tile — pick a letter</h2>
+    <p>The blank can be any letter. It scores 0.</p>
+    <div id="blankGrid"></div>
+    <button type="button" class="mbtn" id="blankCancel">Cancel</button>
+  </div>
+</div>
+
+<div id="startGate">
+  <div class="gate-card">
+    <h2>🔤 Word<span>Stones</span></h2>
+    <p id="gateLine">Build words on the big stone board. Free to play.</p>
+    <button type="button" class="gate-start" id="startBtn">▶ Start playing</button>
+  </div>
+</div>
+
+<script>
+/* ============================================================================
+   STORE MODULE — FREE core game + $6.99 Full Game unlock (deeper content) + direct-buy upgrade shelf +
+   pending-purchase fallback. Injected before the game's own script so all
+   crediting lands in localStorage BEFORE the game loads its save.
+   Crediting rules (never double-credit):
+     - A purchase is credited when proven by the Stripe return URL param
+       (?pack= / ?item= / ?unlock=1) together with its pending record, OR by
+       the paid-return marker the /thankyou/ page writes after a real payment,
+       OR (first sighting only) by a bare return param.
+     - A pending record with NO return param and NO marker was an abandoned
+       checkout — it is discarded UNcredited. Nothing paid is ever lost, and
+       nothing unpaid is ever credited.
+   ============================================================================ */
+(function(){
+  var CFG = {
+    name: 'Word Stones',
+    saveKey: 'wordstones-save-v1',
+    altKeys: ['wordstones-profile-v1', 'wordstones-sound-v1'],
+    perks: ['🎯 Hard Boards — higher targets and trickier starter words that pay double Runes', '🎨 Three more board themes, beyond the free Classic Slate', '💡 Hint Stones are free on Level boards — hints never spend your stones there', 'One payment, yours forever on this device — no subscription, no ads, no timers'],
+    defaultSave: function(){ return { meta:{ bank:0, lifetime:0, owned:{}, hintStones:0, streakShields:0 }, lvl:{ n:1, solves:0 }, stats:{ played:0, won:0 }, streak:{ count:0, lastKey:null }, bestStreak:0, dailyResults:{}, dailyGame:null, practiceGame:null, challengeGame:null, mode:'daily' }; },
+    items: [
+    { id:'extraGuess', name:'Extra Plays', price:'3.99', desc:'+2 plays on every board — 14 instead of 12, in Levels and the Daily Board, forever.', effects:[{ owned:'extraGuess' }] },
+    { id:'vowelCharm', name:'Vowel Charm', price:'2.99', desc:'Every rack you draw keeps at least two vowels — no more all-consonant racks.', effects:[{ owned:'vowelCharm' }] },
+    { id:'hintPack', name:'Hint Stones ×3', price:'0.99', desc:'Three Hint Stones. Each one finds a real word you can play right now and shows you where it goes.', repeatable:true, effects:[{ meta:'hintStones', add:3 }] },
+    { id:'hintBundle', name:'Hint Stones ×15', price:'3.99', desc:'Fifteen Hint Stones — each one finds a real word you can play right now.', repeatable:true, tag:'Best Value', effects:[{ meta:'hintStones', add:15 }] },
+    { id:'shieldPack', name:'Streak Shields ×3', price:'1.99', desc:'Three Streak Shields. One is spent automatically when a missed day would break your Daily streak (after the free grace day).', repeatable:true, effects:[{ meta:'streakShields', add:3 }] },
+    { id:'shieldBundle', name:'Streak Shields ×10', price:'4.99', desc:'Ten Streak Shields — serious Daily streak insurance.', repeatable:true, effects:[{ meta:'streakShields', add:10 }] }
+    ]
+  };
+  var STORE_LINKS = {
+    /* UNLOCK_LINK: the $6.99 full-game unlock — Stripe link whose redirect returns ?unlock=1 */
+    unlock: 'https://buy.stripe.com/fZu00l6RS68d7p8gYddnW0X', /* UNLOCK_LINK */
+    /* ITEM LINKS: one Stripe link per item id — each redirect returns ?item=<id> */
+    items: { extraGuess: 'https://buy.stripe.com/dRmdRb9009kpcJsbDTdnW1g', vowelCharm: 'https://buy.stripe.com/eVqeVf7VWaotbFo23jdnW1h', hintPack: 'https://buy.stripe.com/00weVf2BCbsx2406jzdnW1i', hintBundle: 'https://buy.stripe.com/14A6oJccc1RX24023jdnW1j', shieldPack: 'https://buy.stripe.com/eVq5kFb88eEJ10K9vLdnW1k', shieldBundle: 'https://buy.stripe.com/8x2bJ3ccfIN38S37ndnW1l' }
+  };
+  var LS = null;
+  try { LS = window.localStorage; } catch(e){}
+  if (!LS) return;
+  function get(k){ try { return LS.getItem(k); } catch(e){ return null; } }
+  function set(k, v){ try { LS.setItem(k, v); } catch(e){} }
+  function del(k){ try { LS.removeItem(k); } catch(e){} }
+  function parseObj(s, fb){ try { var v = JSON.parse(s); return (v && typeof v === 'object') ? v : fb; } catch(e){ return fb; } }
+
+  var SAVE_KEY = CFG.saveKey;
+  var UNLOCK_KEY = SAVE_KEY + ':unlock-v1';
+  var PENDING_KEY = SAVE_KEY + ':pending-v1';
+  var slug = '';
+  try { slug = (location.pathname.split('/')[1] || ''); } catch(e){}
+  var MARKER_KEY = 'store-paid:' + slug;
+  var PACK_AMOUNTS = [150, 900, 2000, 4600];
+  var PACK_BY_PRICE = { '0.99':150, '4.99':900, '9.99':2000, '19.99':4600 };
+  var itemById = {};
+  CFG.items.forEach(function(it){ itemById[it.id] = it; });
+
+  /* ---------- unlock record / grandfathering ---------- */
+  var unlockRec = parseObj(get(UNLOCK_KEY), null);
+  if (!unlockRec){
+    var hasSave = !!get(SAVE_KEY);
+    if (!hasSave && CFG.altKeys) for (var i = 0; i < CFG.altKeys.length; i++){ if (get(CFG.altKeys[i])){ hasSave = true; break; } }
+    unlockRec = hasSave ? { state:'unlocked', via:'grandfather', receipts:{} }
+                        : { state:'locked', receipts:{} };
+    set(UNLOCK_KEY, JSON.stringify(unlockRec));
+  }
+  if (!unlockRec.receipts) unlockRec.receipts = {};
+  var unlocked = unlockRec.state === 'unlocked';
+
+  /* ---------- credit sources: URL params (P), thank-you marker (M), pending (D) ---------- */
+  var params = null;
+  try { params = new URLSearchParams(location.search); } catch(e){}
+  var P = {};
+  if (params){ ['pack','item','unlock'].forEach(function(k){ var v = params.get(k); if (v) P[k] = v; }); }
+  var ownerParam = params ? params.get('owner') : null;   /* OWNER TEST UNLOCK: test-link param */
+  var M = parseObj(get(MARKER_KEY), {});
+  var D = parseObj(get(PENDING_KEY), {});
+  var hadMarker = !!get(MARKER_KEY);
+
+  var saveObj = null, dirty = false;
+  function loadSaveObj(){
+    if (saveObj) return saveObj;
+    saveObj = parseObj(get(SAVE_KEY), null);
+    if (!saveObj) saveObj = CFG.defaultSave ? CFG.defaultSave() : {};
+    if (!saveObj.meta || typeof saveObj.meta !== 'object') saveObj.meta = {};
+    if (!saveObj.meta.owned || typeof saveObj.meta.owned !== 'object') saveObj.meta.owned = {};
+    return saveObj;
+  }
+  function creditPack(amt){ var s = loadSaveObj(); s.meta.bank = (s.meta.bank|0) + amt; dirty = true; }
+  function creditItem(id){
+    var it = itemById[id]; if (!it) return;
+    var s = loadSaveObj();
+    it.effects.forEach(function(ef){
+      if (ef.owned){
+        if (ef.rank){ var cur = s.meta.owned[ef.owned]; s.meta.owned[ef.owned] = ((cur === true) ? 1 : (cur|0)) + 1; }
+        else s.meta.owned[ef.owned] = true;
+      } else if (ef.meta){ s.meta[ef.meta] = (s.meta[ef.meta]|0) + (ef.add|0); }
+    });
+    dirty = true;
+  }
+  function creditUnlock(){ unlocked = true; unlockRec.state = 'unlocked'; unlockRec.via = 'purchase'; }
+
+  var creditedNotes = [];
+  function resolve(kind, id, applyFn){
+    var k = kind + ':' + id;
+    var inP = (kind === 'pack' && P.pack === String(id)) || (kind === 'item' && P.item === id) || (kind === 'unlock' && P.unlock === '1');
+    var inM = (kind === 'pack' && M.pack === String(id)) || (kind === 'item' && M.item === id) || (kind === 'unlock' && M.unlock === '1');
+    var inD = !!D[k];
+    var credit = false;
+    if (inM) credit = true;                       /* thank-you marker = proof of payment */
+    else if (inP && inD) credit = true;           /* Stripe return for a purchase started here */
+    else if (inP && !unlockRec.receipts[k]) credit = true;  /* first-sighting bare return */
+    if (credit){ applyFn(); unlockRec.receipts[k] = 1; creditedNotes.push(k); }
+    if (inD) delete D[k];                          /* pending resolved either way — never twice */
+  }
+
+  /* packs */
+  var packIds = {};
+  if (P.pack && PACK_AMOUNTS.indexOf(parseInt(P.pack, 10)) >= 0) packIds[P.pack] = 1;
+  if (M.pack && PACK_AMOUNTS.indexOf(parseInt(M.pack, 10)) >= 0) packIds[M.pack] = 1;
+  Object.keys(D).forEach(function(k){ if (k.indexOf('pack:') === 0) packIds[k.slice(5)] = 1; });
+  Object.keys(packIds).forEach(function(amt){ resolve('pack', amt, function(){ creditPack(parseInt(amt, 10)); }); });
+  /* items */
+  var itemIds = {};
+  if (P.item && itemById[P.item]) itemIds[P.item] = 1;
+  if (M.item && itemById[M.item]) itemIds[M.item] = 1;
+  Object.keys(D).forEach(function(k){ if (k.indexOf('item:') === 0 && itemById[k.slice(5)]) itemIds[k.slice(5)] = 1; });
+  Object.keys(itemIds).forEach(function(id){ resolve('item', id, function(){ creditItem(id); }); });
+  /* unlock */
+  if (P.unlock === '1' || M.unlock === '1' || D['unlock:1']) resolve('unlock', '1', creditUnlock);
+
+  /* OWNER TEST UNLOCK — ?owner=<test code> sets the same permanent unlocked
+     flag a completed purchase sets (state:'unlocked' in the same unlock
+     record), tagged via:'owner-test' so the record stays honest. Grants the
+     game unlock ONLY — no packs, items, points or Gold are credited. */
+  var ownerUnlockedNow = false;
+  if (ownerParam === 'goldbean' && !unlocked){
+    creditUnlock(); unlockRec.via = 'owner-test'; ownerUnlockedNow = true;
+  }
+
+  if (dirty) set(SAVE_KEY, JSON.stringify(saveObj));
+  del(PENDING_KEY);                                  /* every pending record was resolved above */
+  if (hadMarker) del(MARKER_KEY);
+  set(UNLOCK_KEY, JSON.stringify(unlockRec));
+
+  /* strip the crediting params so the game's own handlers cannot double-credit;
+     unrelated params (challenge links etc.) are preserved. */
+  if (params && (P.pack || P.item || P.unlock || ownerParam)){
+    try {
+      var kept = [];
+      params.forEach(function(v, k){ if (k !== 'pack' && k !== 'item' && k !== 'unlock' && k !== 'owner') kept.push(encodeURIComponent(k) + '=' + encodeURIComponent(v)); });
+      history.replaceState(null, '', location.pathname + (kept.length ? '?' + kept.join('&') : '') + location.hash);
+    } catch(e){}
+  }
+
+  function writePending(kind, id){
+    var d = parseObj(get(PENDING_KEY), {});
+    d[kind + ':' + id] = { ts: Date.now() };
+    set(PENDING_KEY, JSON.stringify(d));
+  }
+  /* the game's own pack buttons: record a pending pack before it navigates to Stripe */
+  if (CFG.items.length){
+    document.addEventListener('click', function(ev){
+      var t = ev.target;
+      if (!t || !t.closest) return;
+      var btn = t.closest('[data-boost-pack]') || t.closest('#boostItems button, #shopPacks button');
+      if (!btn) return;
+      var m = /\$(\d+\.\d{2})/.exec(btn.textContent || '');
+      if (m && PACK_BY_PRICE[m[1]]) writePending('pack', String(PACK_BY_PRICE[m[1]]));
+    }, true);
+  }
+
+  /* ---------- DOM: unlock gate + store shelf ---------- */
+  function ready(fn){ if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn); else fn(); }
+  ready(function(){
+    var css = document.createElement('style');
+    css.textContent =
+      '.sg-lock{position:fixed;inset:0;z-index:99999;background:rgba(8,10,20,.93);display:flex;align-items:center;justify-content:center;padding:18px;overflow:auto}' +
+      '.sg-card{background:#171a2e;color:#f2ead8;border:1px solid #3a3f63;border-radius:18px;max-width:440px;width:100%;padding:28px 24px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.5);font-family:inherit}' +
+      '.sg-card h2{margin:.2em 0 .1em;font-size:1.7rem}.sg-card h3{margin:.4em 0;font-size:1.25rem}' +
+      '.sg-price{font-size:2rem;font-weight:800;color:#ffd166;margin:.15em 0}' +
+      '.sg-card ul{text-align:left;margin:14px auto;max-width:340px;line-height:1.65;padding-left:20px}' +
+      '.sg-btn{display:inline-block;background:#ffd166;color:#231a04;font-weight:800;border:none;border-radius:999px;padding:14px 30px;font-size:1.08rem;cursor:pointer;min-height:48px}' +
+      '.sg-btn[disabled]{opacity:.55;cursor:default}' +
+      '.sg-note{font-size:.88rem;opacity:.85;margin-top:12px;line-height:1.5}' +
+      '.sg-storebtn{position:fixed;right:12px;bottom:12px;z-index:9000;background:#ffd166;color:#231a04;font-weight:800;border:none;border-radius:999px;padding:12px 18px;font-size:1rem;cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,.35)}' +
+      '.sg-panel{position:fixed;inset:0;z-index:9500;background:rgba(8,10,20,.88);display:flex;align-items:flex-start;justify-content:center;padding:22px 14px;overflow:auto}' +
+      '.sg-sheet{background:#171a2e;color:#f2ead8;border:1px solid #3a3f63;border-radius:18px;max-width:520px;width:100%;padding:22px 20px;font-family:inherit}' +
+      '.sg-item{display:flex;gap:12px;align-items:center;justify-content:space-between;border-top:1px solid #2c3050;padding:12px 0}' +
+      '.sg-item .nm{font-weight:700}.sg-item .ds{font-size:.88rem;opacity:.85;line-height:1.45}' +
+      '.sg-buy{background:#ffd166;color:#231a04;font-weight:800;border:none;border-radius:999px;padding:10px 16px;cursor:pointer;white-space:nowrap;min-height:44px}' +
+      '.sg-owned{background:#2c3050;color:#9fe8b1;font-weight:700;border:none;border-radius:999px;padding:10px 16px;white-space:nowrap}' +
+      '.sg-close{background:#2c3050;color:#f2ead8;border:none;border-radius:999px;padding:10px 20px;cursor:pointer;font-weight:700}' +
+      '.sg-toast{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:9600;background:#1e3a24;color:#c9f5d2;border:1px solid #3f7a4d;border-radius:12px;padding:12px 18px;font-weight:700;box-shadow:0 10px 26px rgba(0,0,0,.4);max-width:92vw;text-align:center}';
+    document.head.appendChild(css);
+
+    /* OWNER TEST UNLOCK toast — direct for the test link, via a one-shot
+       session flag after the gate-code reload. */
+    var ownerToastMsg = ownerUnlockedNow;
+    try { if (window.sessionStorage && sessionStorage.getItem('sg-owner-toast')){ ownerToastMsg = true; sessionStorage.removeItem('sg-owner-toast'); } } catch(e){}
+    if (ownerToastMsg){
+      var otoast = document.createElement('div');
+      otoast.className = 'sg-toast';
+      otoast.textContent = '🔑 Owner test unlock — testing mode, no charge';
+      document.body.appendChild(otoast);
+      setTimeout(function(){ if (otoast.parentNode) otoast.parentNode.removeChild(otoast); }, 6000);
+    }
+
+    if (creditedNotes.length){
+      var toast = document.createElement('div');
+      toast.className = 'sg-toast';
+      toast.textContent = '✅ Thank you! Your purchase was credited and saved.';
+      document.body.appendChild(toast);
+      setTimeout(function(){ if (toast.parentNode) toast.parentNode.removeChild(toast); }, 6000);
+    }
+
+    /* FREE-TO-JOIN FLIP (2026-11-30): the old full-screen lock is gone — a
+       brand-new player starts and plays the core game FREE, no paywall.
+       The $6.99 Full Game unlock now lives in the Store panel below and
+       opens only the deeper content named in CFG.perks; each game's own
+       code gates that content on this same unlock record. Existing owners
+       and grandfathered saves keep everything. The owner test code entry
+       moved into the Store panel; the ?owner=goldbean link works as before. */
+
+    if (!CFG.items.length) return;
+    var sbtn = document.createElement('button');
+    sbtn.type = 'button'; sbtn.className = 'sg-storebtn'; sbtn.textContent = '🛒 Store';
+    document.body.appendChild(sbtn);
+    var panel = null;
+    function ownedCount(id){ var s = parseObj(get(SAVE_KEY), null); if (!s || !s.meta || !s.meta.owned) return 0; var v = s.meta.owned[id]; return v === true ? 1 : (v|0); }
+    function metaCount(f){ var s = parseObj(get(SAVE_KEY), null); if (!s || !s.meta) return 0; return s.meta[f]|0; }
+    function renderPanel(){
+      var sheet = panel.querySelector('.sg-sheet');
+      var html = '<h3 style="margin:.1em 0 .3em">🛒 ' + CFG.name + ' Store — upgrades, right now</h3>' +
+        '<p style="margin:.2em 0 6px;font-size:.92rem;opacity:.9">Buy the actual upgrades with real money — no pack-opening, no waiting. <b>Everything here can also be earned by playing</b>; buying is only a shortcut, never a requirement. Consumables are repeatable — buy as many times as you want. Purchases save automatically and are never lost.</p>';
+      if (!unlocked){
+        html += '<div class="sg-item"><div><div class="nm">⭐ Full Game — $6.99 <span style="color:#ffd166">· one-time</span></div>' +
+          '<div class="ds"><b>' + CFG.name + ' is free to play.</b> The Full Game unlock opens the deeper content:<ul style="margin:6px 0 2px;padding-left:18px;line-height:1.55">' + CFG.perks.map(function(p){ return '<li>' + p + '</li>'; }).join('') + '</ul>One payment, yours forever on this device — no subscription.</div></div>' +
+          '<button type="button" class="sg-buy" data-sg-unlock="1">Unlock — $6.99</button></div>';
+      } else {
+        html += '<div class="sg-item"><div><div class="nm">⭐ Full Game</div><div class="ds">Unlocked ✓ — the deeper content is all open: ' + CFG.perks.join(' · ') + '</div></div>' +
+          '<button type="button" class="sg-owned" disabled>Owned ✓</button></div>';
+      }
+      CFG.items.forEach(function(it){
+        var owned = false, label = '';
+        if (it.rankOf){ var n = ownedCount(it.rankOf); label = n ? ('Rank ' + n + ' owned') : ''; }
+        else if (it.effects.length === 1 && it.effects[0].owned && !it.effects[0].rank){ owned = ownedCount(it.effects[0].owned) > 0; }
+        else if (it.effects.length === 1 && it.effects[0].meta){ label = 'You have ' + metaCount(it.effects[0].meta); }
+        html += '<div class="sg-item"><div><div class="nm">' + it.name + (it.tag ? ' <span style="color:#ffd166">· ' + it.tag + '</span>' : '') + '</div>' +
+          '<div class="ds">' + it.desc + (it.repeatable ? ' <i>Repeatable — buy as many times as you want.</i>' : '') + (label ? '<br><b>' + label + '</b>' : '') + '</div></div>' +
+          (owned ? '<button type="button" class="sg-owned" disabled>Owned ✓</button>'
+                 : '<button type="button" class="sg-buy" data-sg-item="' + it.id + '">Buy — $' + it.price + '</button>') + '</div>';
+      });
+      html += '<p class="sg-note" id="sgStoreNote"></p><button type="button" class="sg-close" id="sgStoreClose">Close</button>' +
+        '<p class="sg-note" style="margin-top:14px"><a href="#" id="sgOwnerLink" style="color:inherit;font-size:.82rem;opacity:.65">Owner test code</a></p>' +
+        '<div id="sgOwnerBox" hidden style="margin-top:6px">' +
+          '<input type="text" id="sgOwnerCode" placeholder="Test code" autocomplete="off" style="padding:10px 12px;border-radius:10px;border:1px solid #3a3f63;background:#10132a;color:#f2ead8;font-size:.95rem;max-width:190px"> ' +
+          '<button type="button" class="sg-close" id="sgOwnerBtn">Unlock testing</button>' +
+          '<p class="sg-note" id="sgOwnerMsg"></p>' +
+        '</div>';
+      sheet.innerHTML = html;
+      sheet.querySelector('#sgStoreClose').addEventListener('click', function(){ panel.hidden = true; });
+      var ubtn = sheet.querySelector('[data-sg-unlock]');
+      if (ubtn) ubtn.addEventListener('click', function(){
+        if (STORE_LINKS.unlock){ writePending('unlock', '1'); window.location.href = STORE_LINKS.unlock; }
+        else sheet.querySelector('#sgStoreNote').textContent = 'Payments open very soon — the unlock button goes live the moment checkout does. Thanks for your patience!';
+      });
+      var sgOwnerLink = sheet.querySelector('#sgOwnerLink');
+      if (sgOwnerLink) sgOwnerLink.addEventListener('click', function(ev){
+        ev.preventDefault();
+        var sgBox = sheet.querySelector('#sgOwnerBox');
+        sgBox.hidden = !sgBox.hidden;
+        if (!sgBox.hidden){ var sgInp = sheet.querySelector('#sgOwnerCode'); if (sgInp) sgInp.focus(); }
+      });
+      var sgOwnerBtn = sheet.querySelector('#sgOwnerBtn');
+      if (sgOwnerBtn) sgOwnerBtn.addEventListener('click', function(){
+        var sgVal = (sheet.querySelector('#sgOwnerCode').value || '').trim();
+        if (sgVal === 'goldbean'){
+          creditUnlock(); unlockRec.via = 'owner-test';
+          set(UNLOCK_KEY, JSON.stringify(unlockRec));
+          try { sessionStorage.setItem('sg-owner-toast', '1'); } catch(e){}
+          location.reload();
+        } else {
+          sheet.querySelector('#sgOwnerMsg').textContent = "That code doesn't unlock testing";
+        }
+      });
+      var buys = sheet.querySelectorAll('[data-sg-item]');
+      for (var i = 0; i < buys.length; i++) buys[i].addEventListener('click', function(){
+        var id = this.getAttribute('data-sg-item');
+        var link = STORE_LINKS.items[id];
+        if (link){ writePending('item', id); window.location.href = link; }
+        else sheet.querySelector('#sgStoreNote').textContent = 'That item opens when payments go live — and it can be earned by playing in the meantime.';
+      });
+    }
+    sbtn.addEventListener('click', function(){
+      if (!panel){
+        panel = document.createElement('div');
+        panel.className = 'sg-panel';
+        panel.innerHTML = '<div class="sg-sheet"></div>';
+        document.body.appendChild(panel);
+      }
+      panel.hidden = false;
+      renderPanel();
+    });
+  });
+})();
+
+</script>
+<script>
+'use strict';
+/* ============================================================================
+   WORD STONES — tile-board edition (solo crossword board, WWF-style).
+   The old 5-letter guessing core is gone. Pure logic first (exported for
+   tests), UI second. Save key and meta shape are the SAME as the old game,
+   so banks, unlocks, streaks and taught flags carry over.
+   ============================================================================ */
+var SAVE_KEY = 'wordstones-save-v1';
+var PROFILE_KEY = 'wordstones-profile-v1';
+var SOUND_KEY = 'wordstones-sound-v1';
+var UNLOCK_KEY = SAVE_KEY + ':unlock-v1';
+var SHARE_URL = 'https://wordstones.goldtouchstudio.com/';
+
+/* ---------------- dates / hashing / rng ---------------- */
+function pad2(n){ return (n < 10 ? '0' : '') + n; }
+function dateKeyLocal(d){ return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+function todayKey(){ return dateKeyLocal(new Date()); }
+function addDaysKey(key, delta){
+  var p = key.split('-'); var d = new Date(+p[0], (+p[1]) - 1, +p[2] + delta);
+  return dateKeyLocal(d);
+}
+function keyDiffDays(a, b){ /* whole days from a to b */
+  var pa = a.split('-'), pb = b.split('-');
+  var ma = Date.UTC(+pa[0], (+pa[1]) - 1, +pa[2]), mb = Date.UTC(+pb[0], (+pb[1]) - 1, +pb[2]);
+  return Math.round((mb - ma) / 86400000);
+}
+function hashStr(s){
+  var h = 2166136261;
+  for (var i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return (h >>> 0);
+}
+/* mulberry32 step on a state object {s} so the rng state lives in the save */
+function rnd(st){
+  st.rngS = (st.rngS + 0x6D2B79F5) | 0;
+  var t = st.rngS;
+  t = Math.imul(t ^ (t >>> 15), 1 | t);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+function shuffleArr(st, arr){
+  for (var i = arr.length - 1; i > 0; i--){
+    var j = Math.floor(rnd(st) * (i + 1));
+    var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+  }
+  return arr;
+}
+
+/* ---------------- board data ---------------- */
+var SIZE = 11, CELLS = 121, CTR = 5;
+var VALUES = {A:1,B:4,C:4,D:2,E:1,F:4,G:3,H:3,I:1,J:10,K:5,L:2,M:4,N:2,O:1,P:4,Q:10,R:1,S:1,T:1,U:2,V:5,W:4,X:8,Y:3,Z:10};
+var DIST = {A:9,B:2,C:2,D:5,E:13,F:2,G:3,H:4,I:8,J:1,K:1,L:4,M:2,N:5,O:8,P:2,Q:1,R:6,S:5,T:7,U:4,V:2,W:2,X:1,Y:2,Z:1};
+var PREMIUM = {};
+(function(){
+  function setP(list, kind){ list.forEach(function(rc){ PREMIUM[rc[0] + ',' + rc[1]] = kind; }); }
+  setP([[0,0],[0,10],[10,0],[10,10]], 'TW');
+  setP([[1,1],[1,9],[9,1],[9,9],[2,2],[2,8],[8,2],[8,8],[0,5],[5,0],[5,10],[10,5]], 'DW');
+  setP([[5,5]], 'ST');
+  setP([[1,5],[5,1],[5,9],[9,5]], 'TL');
+  setP([[2,5],[5,2],[5,8],[8,5],[4,2],[2,4],[6,8],[8,6],[4,8],[8,4],[6,2],[2,6]], 'DL');
+})();
+function premiumAt(r, c){ return PREMIUM[r + ',' + c] || null; }
+
+var STARTERS = {
+  easy: ['STONE','PLANT','HEART','WATER','LIGHT','TRAIN','BREAD','MUSIC','CLOUD','RIVER'],
+  mid:  ['GARDEN','STREAM','BRIDGE','CASTLE','MARKET','SILVER','GOLDEN','WINTER','SUMMER','MEADOW'],
+  late: ['LANTERN','HARVEST','JOURNEY','MYSTERY','CAPTAIN','DIAMOND','FORTUNE','THUNDER','VELVET','WONDER'],
+  hard: ['BRISK','QUILT','JUMBO','VIVID','ZESTY','FJORD','GLYPH','CRISP','BLEND','QUEST']
+};
+function starterForLevel(level, hard, st){
+  var pool = hard ? STARTERS.hard : (level <= 3 ? STARTERS.easy : (level <= 7 ? STARTERS.mid : STARTERS.late));
+  return pool[Math.floor(rnd(st) * pool.length)];
+}
+function dailyStarterFor(key){
+  var all = STARTERS.easy.concat(STARTERS.mid);
+  return all[hashStr('wordstones-daily:' + key) % all.length];
+}
+
+/* ---------------- dictionary ---------------- */
+/* Fallback list (old game's lists + all 2-letter words) — used only until
+   words.txt (ENABLE, public domain, 152,405 words of length 2–12) loads,
+   and kept if that fetch ever fails. */
+var FALLBACK_WORDS = ('aa,aaron,ab,abbey,abide,abode,about,above,abuse,abuzz,acids,acorn,acres,acrid,actor,acute,ad,adams,added,adept,adieu,admin,admit,adobe,adopt,adorn,adult,ae,after,ag,again,agent,agile,aging,aglow,agony,agree,ah,ahead,ai,aimed,aisle,al,alarm,album,alert,algae,alias,alibi,alice,alien,align,alike,alive,allah,allan,allen,allow,alloy,aloft,alone,along,aloud,alpha,altar,alter,am,amass,amaze,amber,amble,amend,amino,among,ample,amply,amuse,an,angel,anger,angle,angry,angst,anime,anise,ankle,annex,annie,annoy,annul,anode,antic,anvil,aorta,apart,apnic,apple,apply,april,apron,ar,arbor,areas,arena,argue,arise,armed,armor,aroma,arose,array,arrow,arson,aruba,as,ascii,ascot,ashen,ashes,asian,aside,asked,askew,aspen,assay,asset,aster,at,atlas,atoll,atone,attic,audio,audit,auger,aunts,autos,avail,avoid,aw,await,awake,award,aware,awash,awful,awoke,ax,axial,axiom,ay,azure,ba,babes,bacon,badge,badly,bagel,baker,balls,bands,banks,barry,based,bases,basic,basin,basis,baste,batch,baths,bawdy,bayou,be,beach,beads,beans,beard,bears,beast,beats,beaux,beech,befit,began,begat,beget,begin,begot,begun,beige,being,belay,belch,belle,belly,below,belts,bench,beret,berry,beset,betel,betty,bevel,bezel,bi,bible,bicep,bigot,bikes,bilge,bills,billy,binge,bingo,biome,biped,bipod,birch,birds,birth,bison,bitch,bitty,black,blade,blair,blake,blame,bland,blank,blare,blase,blast,blaze,bleak,blear,bleat,bleed,bleep,blend,bless,blimp,blind,blink,bliss,blitz,bloat,block,blogs,bloke,blond,blood,bloom,blown,blues,bluff,blunt,blurt,blush,bo,board,boats,bobby,bonds,bones,bonus,boobs,books,boost,booth,boots,booty,bored,bound,boxed,boxes,brain,brake,brand,brass,brave,bread,break,breed,brian,brick,bride,brief,bring,broad,broke,brook,brown,bruce,brush,bryan,bucks,buddy,build,built,bunch,bunny,burke,burns,burnt,burst,buses,busty,butts,buyer,buzzy,by,bytes,cabal,cabby,cabin,cable,cache,cadet,cadre,cagey,cairn,cakes,calls,calms,calve,calyx,camel,cameo,camps,canal,candy,canny,canoe,canon,canto,caper,capon,capri,caput,carat,cards,carey,cargo,carlo,carol,carom,carpi,carry,carve,cases,casey,casio,caste,casts,catch,cause,cedar,cells,cents,chain,chair,chalk,champ,chant,chaos,charm,chart,chase,cheap,cheat,check,cheek,cheer,chess,chest,chevy,chick,chief,child,chile,china,chips,choir,chord,chore,chose,chris,chuck,churn,cider,cigar,cindy,circa,cisco,cited,civic,civil,claim,clamp,clara,clark,clash,clasp,class,clean,clear,clerk,click,cliff,climb,cling,clips,cloak,clock,clone,close,cloth,cloud,clubs,coach,coast,cocks,codes,cohen,coins,colin,colon,color,combo,comes,comic,condo,congo,const,coral,corps,costa,costs,could,count,court,cover,crack,craft,craig,crane,craps,crash,crate,crazy,cream,creek,crest,crime,crops,cross,crowd,crown,crude,cruel,crumb,crush,crust,crypt,cubic,curve,cyber,cycle,czech,daddy,daily,dairy,daisy,dance,danny,dated,dates,david,davis,de,deals,dealt,death,debug,debut,decor,delay,delhi,delta,dense,depot,depth,derby,derek,devel,devil,devon,diana,diane,diary,dicke,dicks,diego,diffs,digit,dildo,dirty,disco,discs,disks,do,dodge,doing,dolls,donna,donor,doors,doubt,dover,dozen,draft,drain,drama,drawn,draws,dream,dress,dried,drill,drink,drive,drops,drove,drugs,drums,drunk,dryer,dubai,dutch,dwelt,dying,dylan,eagle,early,earth,ebony,ebook,ed,eddie,edgar,edges,eerie,ef,egypt,eh,eight,el,elder,elect,elite,ellen,ellis,elvis,em,emacs,email,emily,empty,en,ended,endif,enemy,enjoy,enter,entry,epson,equal,er,erase,error,es,essay,essex,et,euros,evans,event,every,ex,exact,exams,excel,exist,extra,fa,faced,faces,facts,fails,fairy,faith,falls,false,fancy,fares,farms,fatal,fatty,fault,favor,fears,feeds,feels,fence,ferry,fever,fewer,fiber,fibre,field,fifth,fifty,fight,filed,files,filme,films,final,finds,fired,fires,firms,first,fixed,fixes,fizzy,fjord,flags,flame,flash,fleet,flesh,float,flood,floor,flour,flows,floyd,fluid,flush,flyer,focal,focus,folks,fonts,foods,force,forge,forms,forth,forty,forum,fotos,found,frame,frank,fraud,fresh,front,frost,fruit,fully,funds,funky,funny,fuzzy,gains,games,gamma,gates,gauge,genes,genre,ghana,ghost,giant,gifts,girls,given,gives,glass,glenn,globe,glory,glyph,gnome,go,goals,going,gonna,goods,gotta,grace,grade,grain,grams,grand,grant,graph,grass,grave,great,greek,green,grill,gross,group,grove,grown,grows,guard,guess,guest,guide,guild,ha,hairy,haiti,hands,handy,happy,harry,haven,hayes,he,heads,heard,heart,heath,heavy,helen,hello,helps,hence,henry,herbs,hi,highs,hills,hindu,hints,hired,hm,ho,hobby,holds,holes,holly,homes,honda,honey,honor,hoped,hopes,horny,horse,hosts,hotel,hours,house,howto,human,humor,icons,id,idaho,ideal,ideas,if,image,in,inbox,index,india,indie,inner,input,intel,inter,intro,iraqi,irate,irish,is,isaac,islam,issue,it,italy,items,ivory,jacob,james,jamie,janet,japan,jason,jazzy,jeans,jenny,jerry,jesse,jesus,jewel,jimmy,jo,johns,joins,joint,jokes,jones,joyce,judge,juice,julia,julie,ka,karen,karma,kathy,katie,keeps,keith,kelly,kenny,kenya,kerry,kevin,kills,kinda,kinds,kings,kitty,klein,knelt,knife,knock,known,knows,kodak,korea,la,label,labor,laden,lakes,lamps,lance,lands,lanes,lanka,large,larry,laser,later,latex,latin,laugh,laura,layer,leads,leant,leapt,learn,leary,lease,least,leave,leeds,leery,legal,lemon,leone,level,lewis,lexus,li,light,liked,likes,limit,linda,lined,lines,links,linux,lions,lists,lived,liver,lives,lloyd,lo,loads,loans,lobby,local,locks,lodge,logan,logic,login,logos,looks,loops,loose,lopez,lotus,louis,loved,lover,loves,lower,lucas,lucia,lucky,lunch,lycos,lying,lymph,lyric,ma,macro,magic,mails,maine,major,maker,makes,males,malta,mambo,manga,manor,maple,march,marco,mardi,maria,marie,mario,marks,marsh,mason,match,maybe,mayor,mazda,me,meals,means,meant,medal,media,meets,menus,mercy,merge,merit,merry,metal,meter,metro,meyer,mi,miami,micro,might,milan,miles,milfs,mills,minds,mines,minor,minus,mixed,mixer,mm,mo,model,modem,modes,money,monte,month,moore,moral,moses,motel,motor,mount,mouse,mouth,moved,moves,movie,mpegs,msgid,mu,multi,music,muzzy,my,myers,myrrh,mysql,na,nails,naked,named,names,nancy,nasty,naval,ne,needs,nepal,nerve,never,newer,newly,niger,night,nikon,no,noble,nodes,noise,nokia,north,noted,notes,notre,novel,nu,nurse,nylon,oasis,occur,ocean,od,oe,of,offer,often,oh,older,olive,om,omaha,omega,on,onion,op,opens,opera,or,orate,orbit,order,organ,os,oscar,other,ought,ouija,outer,ow,owned,owner,ox,oxide,oy,ozone,pa,packs,pages,paint,pairs,panel,panic,pants,paper,papua,paris,parks,parts,party,pasta,paste,patch,paths,patio,paxil,pe,peace,pearl,peers,penis,penny,perry,perth,peter,phase,phone,photo,phpbb,pi,piano,picks,piece,piety,pills,pilot,pious,pipes,pitch,pixel,pizza,place,plain,plane,plans,plant,plate,plays,plaza,plots,poems,point,poker,polar,polls,pools,porno,ports,posts,pound,power,press,price,pride,prime,print,prior,prize,probe,promo,proof,proud,prove,proxy,pulse,pumps,punch,puppy,purse,pussy,qatar,queen,query,quest,queue,quick,quiet,quilt,quite,quote,races,racks,radar,radio,raise,rally,ralph,ranch,randy,range,ranks,rapid,rated,rates,ratio,re,reach,reads,ready,realm,rebel,refer,rehab,relax,relay,remix,renew,reply,reset,retro,rhode,ricky,rider,rides,ridge,right,rings,risks,river,roads,robin,robot,rocks,rocky,roger,roles,rolls,roman,rooms,roots,roses,rouge,rough,round,route,rover,royal,rugby,ruled,rules,rural,safer,sagem,saint,salad,salem,sales,sally,salon,samba,samoa,sandy,santa,sanyo,sarah,satin,sauce,saudi,saved,saver,saves,sbjct,scale,scary,scene,scoop,scope,score,scott,scout,screw,scuba,seats,seeds,seeks,seems,sells,sends,sense,serum,serve,setup,seven,sh,shade,shaft,shake,shall,shame,shape,share,shark,sharp,sheep,sheer,sheet,shelf,shell,shift,shine,ships,shirt,shock,shoes,shoot,shops,shore,short,shots,shown,shows,si,sides,sight,sigma,signs,silly,simon,since,singh,sites,sixth,sized,sizes,skill,skins,skirt,skype,slate,slave,sleep,slide,slime,slope,slots,sluts,small,smart,smell,smelt,smile,smith,smoke,snake,so,socks,solar,solid,solve,songs,sonic,sorry,sorts,souls,sound,south,space,spain,spank,sparc,spare,speak,specs,speed,spell,spelt,spend,spent,sperm,spice,spies,spilt,spine,split,spoke,sport,spots,spray,squad,stack,staff,stage,stake,stamp,stand,stare,stars,start,state,stats,stays,steal,steam,steel,steps,steve,stick,still,stock,stone,stood,stops,store,storm,story,strap,strip,stuck,study,stuff,style,sucks,sudan,sugar,suite,suits,sunny,super,surge,susan,sweet,swift,swing,swiss,sword,syria,ta,table,tahoe,taken,takes,tales,talks,tamil,tampa,tanks,tapes,tasks,taste,taxes,teach,teams,tears,teddy,teens,teeth,tells,terms,terry,tests,texas,texts,thank,thats,theft,their,theme,there,these,theta,thick,thing,think,third,thong,those,three,throw,thumb,ti,tiger,tight,tiles,timer,times,tions,tired,tires,title,to,today,token,tokyo,tommy,toner,tones,tools,tooth,topic,total,touch,tough,tours,tower,towns,toxic,trace,track,tract,tracy,trade,trail,train,trans,trash,treat,trees,trend,trial,tribe,trick,tried,tries,trips,trout,truck,truly,trunk,trust,truth,tubes,tulsa,tumor,tuner,tunes,turbo,turns,twice,twiki,twins,twist,tyler,types,uh,ultra,um,un,uncle,under,union,units,unity,until,up,upper,upset,urban,us,usage,users,using,usual,ut,utils,valid,value,valve,vault,vegas,venue,verde,verse,video,views,villa,vinyl,viral,virus,visit,vista,vital,vocal,voice,volvo,voted,votes,vowel,vsnet,wages,wagon,wales,walks,walls,wanna,wants,waste,watch,water,watts,waves,wayne,we,weeks,weird,wells,welsh,wendy,whale,whats,wheat,wheel,where,which,while,white,whole,whore,whose,wider,width,wiley,winds,wines,wings,wired,wires,witch,wives,wo,woman,women,woods,words,works,world,worry,worse,worst,worth,would,wound,wrist,write,wrong,wrote,xanax,xerox,xhtml,xi,xu,ya,yacht,yahoo,yards,ye,years,yeast,yemen,yield,yo,young,yours,youth,yukon,zappy,zdnet,zesty,zippy,zonal,zoned,zoner,zones,zooms,zowie').split(',');
+var DICT = new Set(FALLBACK_WORDS);
+var dictFull = false;
+function isWord(w){ return !!w && DICT.has(String(w).toLowerCase()); }
+function setDictionary(words){ DICT = new Set(words); dictFull = true; hintIndex = null; }
+
+/* ---------------- meta / economy ---------------- */
+function newMeta(){ return { bank:0, lifetime:0, owned:{}, hintStones:0, streakShields:0 }; }
+var SHOP = [
+  { id:'extraGuess', name:'Extra Plays',        price:400, perm:true,
+    desc:'+2 plays on every board — 14 instead of 12, forever.' },
+  { id:'hintPack',   name:'Hint Stones ×3',     price:150, perm:false,
+    desc:'Three Hint Stones. Each one finds a real word you can play right now.' },
+  { id:'vowelCharm', name:'Vowel Charm',        price:500, perm:true,
+    desc:'Every rack you draw keeps at least two vowels — no more all-consonant racks.' },
+  { id:'shieldPack', name:'Streak Shields ×3',  price:300, perm:false,
+    desc:'Three Streak Shields. One is spent automatically when a missed day would break your Daily streak (after the free grace day).' }
+];
+function shopItem(id){ for (var i = 0; i < SHOP.length; i++) if (SHOP[i].id === id) return SHOP[i]; return null; }
+function buyUpgrade(meta, id){
+  var item = shopItem(id);
+  if (!item) return { ok:false, reason:'unknown' };
+  if (item.perm && meta.owned[id]) return { ok:false, reason:'owned' };
+  if (meta.bank < item.price) return { ok:false, reason:'funds', need: item.price - meta.bank };
+  meta.bank -= item.price;
+  if (id === 'hintPack') meta.hintStones += 3;
+  else if (id === 'shieldPack') meta.streakShields += 3;
+  else meta.owned[id] = true;
+  return { ok:true };
+}
+function awardRunes(meta, pts){ meta.bank += pts; meta.lifetime += pts; }
+function levelCum(level){ return 100 * level * (level - 1); }
+function levelInfo(lifetime){
+  var level = 1;
+  while (levelCum(level + 1) <= lifetime) level++;
+  return { level: level, into: lifetime - levelCum(level), span: levelCum(level + 1) - levelCum(level), nextAt: levelCum(level + 1) };
+}
+function playsFor(meta){ return 12 + (meta && meta.owned && meta.owned.extraGuess ? 2 : 0); }
+function targetFor(st){
+  if (st.mode === 'daily') return 120;
+  var base = 80 + (st.level - 1) * 35;
+  return st.hard ? Math.round(base * 1.5) : base;
+}
+function clearPayout(st){
+  var runes = (st.mode === 'daily' ? 40 : 20) + Math.floor(st.score / 5);
+  if (st.hard) runes *= 2;
+  return runes;
+}
+
+/* ---------------- save ---------------- */
+function newSave(){
+  return { meta: newMeta(), lvl: { n:1, solves:0 }, stats: { played:0, won:0 },
+           streak: { count:0, lastKey:null }, bestStreak: 0,
+           dailyResults: {}, mode: 'levels', hard: false, boardLevel: 1,
+           prefs: { theme:'default' }, taught: {},
+           game: null, daily: null };
+}
+function loadSave(){
+  var s = newSave();
+  try {
+    var raw = null;
+    if (typeof localStorage !== 'undefined') raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return s;
+    var data = JSON.parse(raw);
+    if (!data || typeof data !== 'object') return s;
+    if (data.meta){
+      s.meta.bank = data.meta.bank|0; s.meta.lifetime = data.meta.lifetime|0;
+      s.meta.hintStones = data.meta.hintStones|0; s.meta.streakShields = data.meta.streakShields|0;
+      s.meta.owned = (data.meta.owned && typeof data.meta.owned === 'object') ? data.meta.owned : {};
+    }
+    if (data.stats){ s.stats.played = data.stats.played|0; s.stats.won = data.stats.won|0; }
+    if (data.streak){ s.streak.count = data.streak.count|0; s.streak.lastKey = data.streak.lastKey || null; }
+    s.bestStreak = data.bestStreak|0;
+    if (data.lvl){ s.lvl.n = Math.max(1, data.lvl.n|0); s.lvl.solves = Math.max(0, data.lvl.solves|0); }
+    s.dailyResults = (data.dailyResults && typeof data.dailyResults === 'object') ? data.dailyResults : {};
+    s.mode = data.mode === 'daily' ? 'daily' : 'levels';
+    s.hard = !!data.hard;
+    s.boardLevel = Math.max(1, data.boardLevel|0);
+    if (data.prefs && typeof data.prefs === 'object' && typeof data.prefs.theme === 'string' && data.prefs.theme) s.prefs.theme = data.prefs.theme;
+    if (data.taught && typeof data.taught === 'object') s.taught = data.taught;
+    if (data.game && typeof data.game === 'object' && Array.isArray(data.game.grid)) s.game = data.game;
+    if (data.daily && typeof data.daily === 'object' && Array.isArray(data.daily.grid)) s.daily = data.daily;
+    return s;
+  } catch(e){ return s; }
+}
+
+/* ---------------- daily streak (grace day, then shields) ---------------- */
+function settleStreak(save, today){
+  var sk = save.streak;
+  if (!sk.lastKey || !sk.count) return;
+  var gap = keyDiffDays(sk.lastKey, today);
+  if (gap <= 1) return;
+  var missed = gap - 1;             /* full days with no clear */
+  missed -= 1;                      /* first missed day is forgiven — grace */
+  while (missed > 0 && save.meta.streakShields > 0){ save.meta.streakShields--; missed--; }
+  if (missed > 0){ sk.count = 0; sk.lastKey = null; }
+  else sk.lastKey = addDaysKey(today, -1);
+}
+function applyDailyClear(save, today){
+  var sk = save.streak;
+  if (sk.lastKey === today) return;
+  if (sk.lastKey === addDaysKey(today, -1)) sk.count += 1;
+  else sk.count = 1;
+  sk.lastKey = today;
+  if (sk.count > save.bestStreak) save.bestStreak = sk.count;
+}
+
+/* ---------------- board construction ---------------- */
+function buildBag(st){
+  var bag = [];
+  Object.keys(DIST).forEach(function(L){
+    for (var i = 0; i < DIST[L]; i++) bag.push(L);
+  });
+  bag.push('_', '_');
+  return shuffleArr(st, bag);
+}
+function applyVowelCharm(st, meta){
+  if (!meta || !meta.owned || !meta.owned.vowelCharm) return;
+  function vowelsInRack(){
+    var n = 0;
+    st.rack.forEach(function(t){ if (t === '_' || 'AEIOU'.indexOf(t) >= 0) n++; });
+    return n;
+  }
+  var guard = 0;
+  while (vowelsInRack() < 2 && guard++ < 14){
+    var bagVowel = -1;
+    for (var i = 0; i < st.bag.length; i++){ if ('AEIOU'.indexOf(st.bag[i]) >= 0){ bagVowel = i; break; } }
+    if (bagVowel < 0) break;
+    var slot = -1;
+    for (var j = 0; j < st.rack.length; j++){
+      var t = st.rack[j];
+      if (t && t !== '_' && 'AEIOU'.indexOf(t) < 0){ slot = j; break; }
+    }
+    if (slot < 0) break;
+    var v = st.bag.splice(bagVowel, 1)[0];
+    st.bag.push(st.rack[slot]);
+    st.rack[slot] = v;
+  }
+}
+function drawRack(st, meta){
+  for (var i = 0; i < st.rack.length; i++){
+    if (st.rack[i] === null && st.bag.length) st.rack[i] = st.bag.pop();
+  }
+  applyVowelCharm(st, meta);
+}
+function newBoard(opts){
+  /* opts: {mode, level, hard, seed, starter, dailyKey, attempts, meta} */
+  var st = {
+    mode: opts.mode, level: opts.level || 1, hard: !!opts.hard,
+    starter: opts.starter, dailyKey: opts.dailyKey || null,
+    attempts: opts.attempts || 1,
+    rngS: (opts.seed|0) || 1,
+    grid: [], blank: [], house: [],
+    bag: [], rack: [null, null, null, null, null, null, null],
+    pending: [],                       /* [{rack, cell, letter, blank}] */
+    score: 0, playsLeft: 0, playsMade: 0,
+    status: 'playing', counted: false, paidOut: false, freeReplay: false
+  };
+  var i;
+  for (i = 0; i < CELLS; i++){ st.grid.push(''); st.blank.push(false); st.house.push(false); }
+  st.bag = buildBag(st);
+  st.starter.split('').forEach(function(ch){
+    var bi = st.bag.indexOf(ch);
+    if (bi >= 0) st.bag.splice(bi, 1);
+  });
+  var sc = CTR - Math.floor(st.starter.length / 2);
+  st.starter.split('').forEach(function(ch, k){
+    var idx = CTR * SIZE + sc + k;
+    st.grid[idx] = ch; st.house[idx] = true;
+  });
+  drawRack(st, opts.meta);
+  st.playsLeft = playsFor(opts.meta);
+  return st;
+}
+function pendingAt(st, cell){
+  for (var i = 0; i < st.pending.length; i++) if (st.pending[i].cell === cell) return st.pending[i];
+  return null;
+}
+
+/* ---------------- play validation + scoring ---------------- */
+function evaluatePlay(grid, gridBlank, pending){
+  if (!pending || !pending.length)
+    return { ok:false, reason:'empty', msg:'Lay some tiles down first.' };
+  var rows = {}, cols = {}, i, p;
+  pending.forEach(function(pp){ rows[pp.r] = 1; cols[pp.c] = 1; });
+  var nR = Object.keys(rows).length, nC = Object.keys(cols).length;
+  if (nR > 1 && nC > 1)
+    return { ok:false, reason:'line', msg:'Tiles must go in one straight line — one row or one column.' };
+  var g2 = grid.slice();
+  var pendSet = {}, pendBlank = {};
+  pending.forEach(function(pp){
+    var idx = pp.r * SIZE + pp.c;
+    if (g2[idx]) return; /* occupied — caller prevents this */
+    g2[idx] = pp.letter; pendSet[idx] = 1; if (pp.blank) pendBlank[idx] = 1;
+  });
+  /* contiguity along the placement line */
+  if (pending.length > 1){
+    if (nR === 1){
+      var r0 = pending[0].r, cs = pending.map(function(pp){ return pp.c; });
+      for (i = Math.min.apply(null, cs); i <= Math.max.apply(null, cs); i++)
+        if (!g2[r0 * SIZE + i]) return { ok:false, reason:'gap', msg:'No gaps — your tiles must form one unbroken run.' };
+    } else {
+      var c0 = pending[0].c, rs = pending.map(function(pp){ return pp.r; });
+      for (i = Math.min.apply(null, rs); i <= Math.max.apply(null, rs); i++)
+        if (!g2[i * SIZE + c0]) return { ok:false, reason:'gap', msg:'No gaps — your tiles must form one unbroken run.' };
+    }
+  }
+  function runThrough(r, c, dr, dc){
+    var sr = r, sc2 = c;
+    while (sr - dr >= 0 && sr - dr < SIZE && sc2 - dc >= 0 && sc2 - dc < SIZE && g2[(sr - dr) * SIZE + (sc2 - dc)]){ sr -= dr; sc2 -= dc; }
+    var cells = [], cr = sr, cc = sc2;
+    while (cr >= 0 && cr < SIZE && cc >= 0 && cc < SIZE && g2[cr * SIZE + cc]){ cells.push({ r:cr, c:cc }); cr += dr; cc += dc; }
+    return cells;
+  }
+  var wordMap = {};
+  function addRun(r, c, dr, dc){
+    var cells = runThrough(r, c, dr, dc);
+    if (cells.length < 2) return;
+    var key = cells[0].r + ',' + cells[0].c + ',' + (dr ? 'V' : 'H');
+    if (wordMap[key]) return;
+    var str = cells.map(function(cl){ return g2[cl.r * SIZE + cl.c]; }).join('');
+    wordMap[key] = { cells: cells, word: str };
+  }
+  pending.forEach(function(pp){ addRun(pp.r, pp.c, 0, 1); addRun(pp.r, pp.c, 1, 0); });
+  var words = Object.keys(wordMap).map(function(k){ return wordMap[k]; });
+  if (!words.length)
+    return { ok:false, reason:'noword', msg:'That doesn\u2019t make a word yet — build off the letters already on the board.' };
+  var connected = words.some(function(w){
+    return w.cells.some(function(cl){
+      var idx = cl.r * SIZE + cl.c;
+      return !!grid[idx] && !pendSet[idx];
+    });
+  });
+  if (!connected)
+    return { ok:false, reason:'connect', msg:'Your word has to touch the words already on the board.' };
+  var total = 0, out = [];
+  for (i = 0; i < words.length; i++){
+    var w = words[i];
+    if (!isWord(w.word))
+      return { ok:false, reason:'badword', bad: w.word, msg:'\u201C' + w.word + '\u201D isn\u2019t in the word list — nothing scored.' };
+    var sum = 0, wmult = 1;
+    w.cells.forEach(function(cl){
+      var idx = cl.r * SIZE + cl.c;
+      var val = (pendBlank[idx] || (!pendSet[idx] && gridBlank[idx])) ? 0 : (VALUES[g2[idx]] || 0);
+      if (pendSet[idx]){
+        var pr = premiumAt(cl.r, cl.c);
+        if (pr === 'DL') val *= 2;
+        else if (pr === 'TL') val *= 3;
+        if (pr === 'DW' || pr === 'ST') wmult *= 2;
+        else if (pr === 'TW') wmult *= 3;
+      }
+      sum += val;
+    });
+    sum *= wmult;
+    total += sum;
+    out.push({ word: w.word, score: sum });
+  }
+  var bingo = pending.length === 7;
+  if (bingo) total += 35;
+  return { ok:true, words: out, total: total, bingo: bingo };
+}
+
+/* ---------------- hint solver (bounded) ---------------- */
+var hintIndex = null;
+function buildHintIndex(){
+  hintIndex = {};
+  DICT.forEach(function(w){
+    if (w.length < 2 || w.length > 8) return;
+    var seen = {};
+    for (var i = 0; i < w.length; i++){
+      var ch = w[i].toUpperCase();
+      if (!seen[ch]){
+        seen[ch] = 1;
+        (hintIndex[ch] = hintIndex[ch] || []).push(w.toUpperCase());
+      }
+    }
+  });
+}
+function findHintPlay(st){
+  if (!hintIndex) buildHintIndex();
+  var rackSlots = [];
+  st.rack.forEach(function(t, i){ if (t !== null && !pendingRackUsed(st, i)) rackSlots.push({ idx:i, letter:t }); });
+  if (!rackSlots.length) return null;
+  var anchors = {};
+  st.grid.forEach(function(L, idx){ if (L) (anchors[L] = anchors[L] || []).push(idx); });
+  var best = null, evals = 0, scanned = 0;
+  var anchorLetters = Object.keys(anchors);
+  for (var a = 0; a < anchorLetters.length && evals < 1600; a++){
+    var A = anchorLetters[a];
+    var cand = hintIndex[A] || [];
+    for (var ci = 0; ci < cand.length && evals < 1600; ci++){
+      var W = cand[ci];
+      if (++scanned > 60000) break;
+      /* quick multiset check: W minus one A must fit the rack (blanks wild) */
+      var need = {};
+      for (var wi = 0; wi < W.length; wi++) need[W[wi]] = (need[W[wi]] || 0) + 1;
+      need[A]--;
+      var have = {}, blanks = 0;
+      rackSlots.forEach(function(s){ if (s.letter === '_') blanks++; else have[s.letter] = (have[s.letter] || 0) + 1; });
+      var boardHave = {};
+      Object.keys(anchors).forEach(function(L){ boardHave[L] = anchors[L].length; });
+      var fits = true, blankPool = blanks;
+      Object.keys(need).forEach(function(L){
+        var deficit = need[L] - (have[L] || 0) - (boardHave[L] || 0);
+        if (deficit > blankPool) fits = false;
+        else if (deficit > 0) blankPool -= deficit;
+      });
+      if (!fits) continue;
+      /* try placements through each anchor cell, each occurrence, both ways */
+      for (var pi = 0; pi < W.length && evals < 1600; pi++){
+        if (W[pi] !== A) continue;
+        for (var ai = 0; ai < anchors[A].length && evals < 1600; ai++){
+          var cell = anchors[A][ai], ar = Math.floor(cell / SIZE), ac = cell % SIZE;
+          for (var d = 0; d < 2; d++){
+            var dr = d, dc = 1 - d;
+            var usedSlots = {}, pending = [], okPlace = true;
+            for (var k = 0; k < W.length; k++){
+              var rr = ar + dr * (k - pi), cc = ac + dc * (k - pi);
+              if (rr < 0 || rr >= SIZE || cc < 0 || cc >= SIZE){ okPlace = false; break; }
+              var idx2 = rr * SIZE + cc, ex = st.grid[idx2];
+              if (ex){ if (ex !== W[k]){ okPlace = false; break; } continue; }
+              if (pendingAt(st, idx2)){ okPlace = false; break; }
+              var slot = -1, isBlank = false;
+              for (var si = 0; si < rackSlots.length; si++){
+                if (usedSlots[si]) continue;
+                if (rackSlots[si].letter === W[k]){ slot = si; break; }
+              }
+              if (slot < 0){
+                for (var sj = 0; sj < rackSlots.length; sj++){
+                  if (usedSlots[sj]) continue;
+                  if (rackSlots[sj].letter === '_'){ slot = sj; isBlank = true; break; }
+                }
+              }
+              if (slot < 0){ okPlace = false; break; }
+              usedSlots[slot] = 1;
+              pending.push({ rack: rackSlots[slot].idx, cell: idx2, r: rr, c: cc, letter: W[k], blank: isBlank });
+            }
+            if (!okPlace || !pending.length) continue;
+            evals++;
+            var ev = evaluatePlay(st.grid, st.blank, pending);
+            if (ev.ok && (!best || ev.total > best.ev.total)) best = { pending: pending, ev: ev };
+          }
+        }
+      }
+    }
+  }
+  return best;
+}
+function pendingRackUsed(st, rackIdx){
+  for (var i = 0; i < st.pending.length; i++) if (st.pending[i].rack === rackIdx) return true;
+  return false;
+}
+
+if (typeof module !== 'undefined' && module.exports){
+  module.exports = {
+    SAVE_KEY: SAVE_KEY, VALUES: VALUES, DIST: DIST, PREMIUM: PREMIUM, premiumAt: premiumAt,
+    STARTERS: STARTERS, starterForLevel: starterForLevel, dailyStarterFor: dailyStarterFor,
+    isWord: isWord, setDictionary: setDictionary,
+    newMeta: newMeta, SHOP: SHOP, buyUpgrade: buyUpgrade, awardRunes: awardRunes,
+    levelCum: levelCum, levelInfo: levelInfo, playsFor: playsFor, targetFor: targetFor, clearPayout: clearPayout,
+    newSave: newSave, loadSave: loadSave, settleStreak: settleStreak, applyDailyClear: applyDailyClear,
+    newBoard: newBoard, evaluatePlay: evaluatePlay, findHintPlay: findHintPlay,
+    dateKeyLocal: dateKeyLocal, todayKey: todayKey, addDaysKey: addDaysKey, keyDiffDays: keyDiffDays, hashStr: hashStr
+  };
+}
+// ==LOGIC END==
+</script>
+
+<script>
+/* ================= UI layer (browser only) ================= */
+if (typeof document !== 'undefined' && document.getElementById && document.getElementById('board')){
+  var $ = function(id){ return document.getElementById(id); };
+  var boardEl = $('board'), rackEl = $('rack'), msgEl = $('msg'), goalEl = $('goalLine'), teachEl = $('teachToast');
+
+  var save = loadSave();
+  var today = todayKey();
+  settleStreak(save, today);
+  if (!save.boardLevel) save.boardLevel = 1;
+
+  /* ---------- sound ---------- */
+  function loadSound(){
+    try {
+      var s = JSON.parse(localStorage.getItem(SOUND_KEY) || 'null');
+      if (s && typeof s === 'object') return { sfx: s.sfx !== false, music: s.music|0 };
+    } catch(e){}
+    return { sfx: true, music: 0 };
+  }
+  var sound = loadSound();
+  function storeSound(){ try { localStorage.setItem(SOUND_KEY, JSON.stringify(sound)); } catch(e){} }
+  var AC = null;
+  function ac(){
+    if (!AC){ try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){} }
+    if (AC && AC.state === 'suspended') AC.resume();
+    return AC;
+  }
+  function beep(freq, delay, dur, type, vol){
+    var ctx = ac(); if (!ctx) return;
+    try {
+      var o = ctx.createOscillator(), gn = ctx.createGain();
+      o.type = type || 'sine'; o.frequency.value = freq;
+      var t = ctx.currentTime + (delay || 0);
+      gn.gain.setValueAtTime(0.0001, t);
+      gn.gain.exponentialRampToValueAtTime(vol || 0.12, t + 0.02);
+      gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(gn); gn.connect(ctx.destination);
+      o.start(t); o.stop(t + dur + 0.05);
+    } catch(e){}
+  }
+  function sfx(kind){
+    if (!sound.sfx) return;
+    if (kind === 'place'){ beep(540, 0, 0.07, 'triangle', 0.10); }
+    else if (kind === 'pick'){ beep(700, 0, 0.045, 'triangle', 0.07); }
+    else if (kind === 'play'){ beep(523, 0, 0.09, 'triangle', 0.12); beep(784, 0.07, 0.13, 'triangle', 0.12); }
+    else if (kind === 'bingo'){ [523,659,784,1046].forEach(function(f,i){ beep(f, i * 0.07, 0.14, 'triangle', 0.12); }); }
+    else if (kind === 'error'){ beep(150, 0, 0.18, 'sawtooth', 0.06); }
+    else if (kind === 'win'){ [392,523,659,784,1046].forEach(function(f,i){ beep(f, i * 0.09, 0.16, 'triangle', 0.12); }); }
+    else if (kind === 'swap'){ beep(330, 0, 0.08, 'triangle', 0.09); beep(440, 0.06, 0.08, 'triangle', 0.09); }
+  }
+  var musicTimer = null, musicStep = 0;
+  var MUSIC = {
+    1: { notes: [262,294,330,392,330,294], every: 520, type: 'sine', vol: 0.045, dur: 0.5 },
+    2: { notes: [262,330,392,330,294,370,440,370], every: 640, type: 'triangle', vol: 0.05, dur: 0.6 },
+    3: { notes: [196,262,330,262,175,262,294,262], every: 1250, type: 'sine', vol: 0.05, dur: 1.2 }
+  };
+  function startMusic(){
+    stopMusic();
+    var cfg = MUSIC[sound.music];
+    if (!cfg) return;
+    musicTimer = setInterval(function(){
+      var f = cfg.notes[musicStep % cfg.notes.length];
+      musicStep++;
+      var keep = sound.sfx; sound.sfx = true;
+      beep(f, 0, cfg.dur, cfg.type, cfg.vol);
+      sound.sfx = keep;
+    }, cfg.every);
+  }
+  function stopMusic(){ if (musicTimer){ clearInterval(musicTimer); musicTimer = null; } }
+
+  /* ---------- profile ---------- */
+  function loadProfile(){
+    try {
+      var p = JSON.parse(localStorage.getItem(PROFILE_KEY) || 'null');
+      if (p && typeof p === 'object') return { name: p.name || '', avatar: p.avatar || '', photo: p.photo || '' };
+    } catch(e){}
+    return { name: '', avatar: '', photo: '' };
+  }
+  var profile = loadProfile();
+  function storeProfile(){ try { localStorage.setItem(PROFILE_KEY, JSON.stringify(profile)); } catch(e){} }
+
+  /* ---------- unlock / themes ---------- */
+  function isUnlocked(){
+    try {
+      var r = JSON.parse(localStorage.getItem(UNLOCK_KEY) || 'null');
+      return !!r && r.state === 'unlocked';
+    } catch(e){ return false; }
+  }
+  var THEMES = [
+    { id:'default', name:'Classic Slate', free:true, vars:{ '--bg':'#0b1220','--ink':'#e8eef7','--muted':'#93a5bd','--accent':'#f4b942','--on-accent':'#1a1405','--panel':'#16233a','--board':'#0e1930','--cell':'#1d2c47','--tile':'#2b3c5f' } },
+    { id:'velvet', name:'Royal Velvet', free:false, vars:{ '--bg':'#160a2e','--ink':'#f3eaff','--muted':'#b9a5d9','--accent':'#e0aaff','--on-accent':'#240046','--panel':'#241247','--board':'#1b0d38','--cell':'#2e1a56','--tile':'#3d2470' } },
+    { id:'flare', name:'Solar Flare', free:false, vars:{ '--bg':'#1d0f04','--ink':'#ffedd8','--muted':'#c99a6b','--accent':'#ffb703','--on-accent':'#2b1500','--panel':'#2e1a08','--board':'#241203','--cell':'#40260c','--tile':'#57350f' } },
+    { id:'frost', name:'Frosted Glass', free:false, vars:{ '--bg':'#0a1a24','--ink':'#e6f6ff','--muted':'#9db9c7','--accent':'#8be0ff','--on-accent':'#06222e','--panel':'#123243','--board':'#0d2735','--cell':'#1b4256','--tile':'#265a72' } }
+  ];
+  function themeById(id){ for (var i = 0; i < THEMES.length; i++) if (THEMES[i].id === id) return THEMES[i]; return THEMES[0]; }
+  function applyTheme(id){
+    var th = themeById(id);
+    Object.keys(th.vars).forEach(function(k){ document.documentElement.style.setProperty(k, th.vars[k]); });
+    document.documentElement.setAttribute('data-theme', th.id);
+  }
+
+  /* ---------- boards ---------- */
+  function ensureLevels(){
+    if (!save.game){
+      var seed = (Date.now() % 2147483647) || 7;
+      var tmp = { rngS: seed };
+      var starter = starterForLevel(save.boardLevel, save.hard, tmp);
+      save.game = newBoard({ mode:'levels', level: save.boardLevel, hard: save.hard, seed: seed, starter: starter, meta: save.meta });
+    }
+    return save.game;
+  }
+  function ensureDaily(){
+    var key = todayKey();
+    if (!save.daily || save.daily.dailyKey !== key){
+      var seed = hashStr('wordstones-daily:' + key);
+      save.daily = newBoard({ mode:'daily', level: 0, hard: false, seed: seed, starter: dailyStarterFor(key), dailyKey: key, attempts: 1, meta: save.meta });
+    }
+    return save.daily;
+  }
+  function current(){ return save.mode === 'daily' ? ensureDaily() : ensureLevels(); }
+  function persist(){ try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch(e){} }
+
+  /* ---------- dictionary (lazy) ---------- */
+  var dictNote = 'fallback';
+  if (typeof fetch === 'function'){
+    fetch('words.txt').then(function(r){
+      if (!r.ok) throw new Error('no words');
+      return r.text();
+    }).then(function(t){
+      var ws = t.split(/\s+/).filter(Boolean);
+      if (ws.length > 20000){ setDictionary(ws); dictNote = 'full'; buildHintIndex(); }
+    }).catch(function(){ dictNote = 'fallback'; });
+  }
+  window.__wsDict = function(){ return { full: dictFull, size: DICT.size, note: dictNote }; };
+
+  /* ---------- teach (one-shot, in-game) ---------- */
+  var teachTimer = null;
+  function teachShow(key, text){
+    if (save.taught[key]) return;
+    save.taught[key] = true; persist();
+    teachEl.textContent = text;
+    teachEl.hidden = false;
+    clearTimeout(teachTimer);
+    teachTimer = setTimeout(function(){ teachEl.hidden = true; }, 5000);
+  }
+  function teachHide(){ teachEl.hidden = true; clearTimeout(teachTimer); }
+
+  /* ---------- rendering ---------- */
+  var selRack = -1, swapMode = false, swapSel = {}, blankCtx = null;
+  function say(text, bad){
+    msgEl.textContent = text || '';
+    msgEl.className = bad ? 'bad' : '';
+    msgEl.id = 'msg';
+  }
+  function renderHud(){
+    $('bank').textContent = save.meta.bank;
+    $('circleLvl').textContent = levelInfo(save.meta.lifetime).level;
+    $('streak').textContent = save.streak.count;
+    $('hintCount').textContent = save.meta.hintStones;
+  }
+  function renderGoal(){
+    var st = current();
+    var tgt = targetFor(st);
+    if (st.mode === 'daily'){
+      var done = save.dailyResults[st.dailyKey] && save.dailyResults[st.dailyKey].cleared;
+      goalEl.innerHTML = '📅 Daily Board — <b>' + st.score + ' / ' + tgt + '</b> pts · ' + st.playsLeft + ' plays left' +
+        '<span class="sub">Starter: ' + st.starter + ' · Streak ' + save.streak.count + (done ? ' · Cleared ✓' : '') + ' · <span id="modeToggle">🎯 Play Levels</span></span>';
+    } else {
+      goalEl.innerHTML = 'Level ' + st.level + (st.hard ? ' 🎯 Hard' : '') + ' — <b>' + st.score + ' / ' + tgt + '</b> pts · ' + st.playsLeft + ' plays left' +
+        '<span class="sub">Starter: ' + st.starter + ' · <span id="modeToggle">📅 Today\'s Daily Board</span></span>';
+    }
+  }
+  function renderBoard(popCell){
+    var st = current();
+    boardEl.innerHTML = '';
+    for (var idx = 0; idx < CELLS; idx++){
+      var r = Math.floor(idx / SIZE), c = idx % SIZE;
+      var d = document.createElement('div');
+      d.className = 'cell';
+      d.dataset.idx = idx;
+      var pend = pendingAt(st, idx);
+      var letter = pend ? pend.letter : st.grid[idx];
+      var isBlank = pend ? pend.blank : st.blank[idx];
+      if (letter){
+        if (pend) d.classList.add('pending');
+        else if (st.house[idx]) d.classList.add('house');
+        else d.classList.add('filled');
+        if (isBlank) d.classList.add('blankT');
+        d.innerHTML = letter + (isBlank ? '' : '<span class="pv">' + (VALUES[letter] || 0) + '</span>');
+        if (idx === popCell) d.classList.add('pop');
+      } else {
+        var pr = premiumAt(r, c);
+        if (pr){
+          d.classList.add('p' + pr);
+          d.innerHTML = '<span class="pl">' + (pr === 'ST' ? '★' : pr) + '</span>';
+        }
+      }
+      boardEl.appendChild(d);
+    }
+  }
+  function renderRack(){
+    var st = current();
+    rackEl.innerHTML = '';
+    st.rack.forEach(function(t, i){
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'rtile';
+      b.dataset.rack = i;
+      if (t === null){ b.classList.add('used'); b.innerHTML = ''; }
+      else {
+        if (pendingRackUsed(st, i)) b.classList.add('used');
+        if (i === selRack && !swapMode) b.classList.add('sel');
+        if (swapMode && swapSel[i]) b.classList.add('swapSel');
+        if (t === '_'){ b.classList.add('blankT'); b.innerHTML = '★<span class="pv">0</span>'; }
+        else b.innerHTML = t + '<span class="pv">' + (VALUES[t] || 0) + '</span>';
+      }
+      rackEl.appendChild(b);
+    });
+  }
+  function livePreview(){
+    var st = current();
+    var playBtn = $('playBtn');
+    if (swapMode){
+      var n = Object.keys(swapSel).length;
+      playBtn.textContent = 'PLAY';
+      $('swapBtn').textContent = n ? ('🔁 Swap ✓ (' + n + ')') : '🔁 Swap';
+      return;
+    }
+    $('swapBtn').textContent = '🔁 Swap';
+    if (!st.pending.length){ playBtn.textContent = 'PLAY'; return; }
+    var ev = evaluatePlay(st.grid, st.blank, st.pending);
+    if (ev.ok){
+      playBtn.textContent = 'PLAY · ' + ev.total;
+      say(ev.words.map(function(w){ return w.word + ' ' + w.score; }).join(' + ') + (ev.bingo ? ' + BINGO 35' : '') + ' = ' + ev.total + ' pts');
+    } else {
+      playBtn.textContent = 'PLAY';
+    }
+  }
+  function renderAll(popCell){
+    renderHud(); renderGoal(); renderBoard(popCell); renderRack(); livePreview();
+    $('statsLine').textContent = save.stats.played + ' boards played · ' + save.stats.won + ' cleared';
+  }
+
+  /* ---------- placement ---------- */
+  function doPlace(rackIdx, cell, letter, isBlank){
+    var st = current();
+    if (st.status !== 'playing') return;
+    var r = Math.floor(cell / SIZE), c = cell % SIZE;
+    st.pending.push({ rack: rackIdx, cell: cell, r: r, c: c, letter: letter, blank: !!isBlank });
+    selRack = -1;
+    sfx('place');
+    teachHide();
+    if (!save.taught.play) teachShow('play', 'Words must connect, in one straight line. Tap PLAY to score it.');
+    var pr = premiumAt(r, c);
+    if (pr && !save.taught.premium) teachShow('premium', 'Bonus square! DL/TL multiply the letter — DW/TW multiply the whole word.');
+    persist(); renderAll(cell);
+  }
+  function removePending(cell){
+    var st = current();
+    st.pending = st.pending.filter(function(p){ return p.cell !== cell; });
+    persist(); renderAll();
+  }
+  boardEl.addEventListener('click', function(ev){
+    var cellEl = ev.target.closest ? ev.target.closest('.cell') : null;
+    if (!cellEl) return;
+    var idx = +cellEl.dataset.idx;
+    var st = current();
+    if (st.status !== 'playing' || swapMode) return;
+    if (pendingAt(st, idx)){ removePending(idx); sfx('pick'); return; }
+    if (st.grid[idx]) return;
+    if (selRack < 0){ say('Pick a tile from your rack first, then tap a square.'); return; }
+    var t = st.rack[selRack];
+    if (t === null || pendingRackUsed(st, selRack)) return;
+    if (t === '_'){
+      blankCtx = { rack: selRack, cell: idx };
+      $('blankPicker').hidden = false;
+      return;
+    }
+    doPlace(selRack, idx, t, false);
+  });
+  rackEl.addEventListener('click', function(ev){
+    var b = ev.target.closest ? ev.target.closest('.rtile') : null;
+    if (!b) return;
+    var i = +b.dataset.rack;
+    var st = current();
+    if (st.status !== 'playing') return;
+    if (st.rack[i] === null || pendingRackUsed(st, i)) return;
+    if (swapMode){
+      if (swapSel[i]) delete swapSel[i]; else swapSel[i] = 1;
+      sfx('pick'); renderAll(); return;
+    }
+    selRack = (selRack === i) ? -1 : i;
+    sfx('pick');
+    renderAll();
+  });
+  /* blank picker */
+  (function(){
+    var grid = $('blankGrid');
+    'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').forEach(function(L){
+      var b = document.createElement('button');
+      b.type = 'button'; b.textContent = L;
+      b.addEventListener('click', function(){
+        $('blankPicker').hidden = true;
+        if (blankCtx) doPlace(blankCtx.rack, blankCtx.cell, L, true);
+        blankCtx = null;
+      });
+      grid.appendChild(b);
+    });
+    $('blankCancel').addEventListener('click', function(){ $('blankPicker').hidden = true; blankCtx = null; });
+  })();
+
+  /* ---------- actions ---------- */
+  $('recallBtn').addEventListener('click', function(){
+    var st = current();
+    if (swapMode){ swapMode = false; swapSel = {}; renderAll(); return; }
+    st.pending = []; selRack = -1;
+    sfx('pick'); say('Tiles picked back up.');
+    persist(); renderAll();
+  });
+  $('shuffleBtn').addEventListener('click', function(){
+    var st = current();
+    var free = [], letters = [];
+    st.rack.forEach(function(t, i){ if (t !== null && !pendingRackUsed(st, i)){ free.push(i); letters.push(t); } });
+    shuffleArr(st, letters);
+    free.forEach(function(slot, k){ st.rack[slot] = letters[k]; });
+    selRack = -1; sfx('swap');
+    persist(); renderAll();
+  });
+  $('swapBtn').addEventListener('click', function(){
+    var st = current();
+    if (st.status !== 'playing') return;
+    if (!swapMode){
+      if (st.pending.length){ say('Recall your tiles first, then swap.'); return; }
+      swapMode = true; swapSel = {}; selRack = -1;
+      say('Tap the tiles you want to trade, then tap Swap ✓. A swap costs one play.');
+      renderAll(); return;
+    }
+    var idxs = Object.keys(swapSel).map(Number);
+    if (!idxs.length){ swapMode = false; renderAll(); return; }
+    if (st.bag.length < idxs.length){ say('Only ' + st.bag.length + ' tiles left in the bag — swap fewer.', true); return; }
+    idxs.forEach(function(i){ st.bag.push(st.rack[i]); st.rack[i] = null; });
+    shuffleArr(st, st.bag);
+    drawRack(st, save.meta);
+    st.playsLeft--; st.playsMade++;
+    swapMode = false; swapSel = {};
+    sfx('swap');
+    say('Swapped ' + idxs.length + ' tile' + (idxs.length > 1 ? 's' : '') + '.');
+    afterAction(st);
+  });
+  $('playBtn').addEventListener('click', function(){
+    var st = current();
+    if (st.status !== 'playing' || swapMode) return;
+    var ev = evaluatePlay(st.grid, st.blank, st.pending);
+    if (!ev.ok){
+      boardEl.classList.remove('shake');
+      void boardEl.offsetWidth;
+      boardEl.classList.add('shake');
+      sfx('error');
+      say(ev.msg, true);
+      return;
+    }
+    st.pending.forEach(function(p){
+      st.grid[p.cell] = p.letter;
+      st.blank[p.cell] = p.blank;
+      st.rack[p.rack] = null;
+    });
+    st.pending = [];
+    st.score += ev.total;
+    st.playsLeft--; st.playsMade++;
+    drawRack(st, save.meta);
+    sfx(ev.bingo ? 'bingo' : 'play');
+    teachHide();
+    say(ev.words.map(function(w){ return w.word; }).join(' + ') + ' — ' + ev.total + ' points!' + (ev.bingo ? ' BINGO! 🎉' : ''));
+    afterAction(st);
+  });
+  $('hintBtn').addEventListener('click', function(){
+    var st = current();
+    if (st.status !== 'playing' || swapMode) return;
+    if (st.pending.length){ say('Recall your tiles first — then I\'ll find a word.'); return; }
+    var freeHint = isUnlocked() && st.mode === 'levels';
+    if (!freeHint && save.meta.hintStones <= 0){
+      say('No Hint Stones left — grab some in the ⬆ Upgrade Shop.', true);
+      return;
+    }
+    say('Looking for a word…');
+    setTimeout(function(){
+      var hint = findHintPlay(st);
+      if (!hint){ say('No word found with these tiles — a 🔁 Swap might help.', true); return; }
+      if (!freeHint){ save.meta.hintStones--; }
+      st.pending = hint.pending;
+      selRack = -1;
+      sfx('place');
+      say('💡 Try ' + hint.ev.words.map(function(w){ return w.word; }).join(' + ') + ' — ' + hint.ev.total + ' pts. Tap PLAY, or Recall to change it.');
+      persist(); renderAll();
+    }, 30);
+  });
+
+  function afterAction(st){
+    persist();
+    if (st.status === 'playing'){
+      if (st.score >= targetFor(st)) return finishBoard(st, true);
+      if (st.playsLeft <= 0) return finishBoard(st, false);
+    }
+    renderAll();
+  }
+  function finishBoard(st, won){
+    st.status = won ? 'won' : 'lost';
+    if (!st.counted){
+      st.counted = true;
+      save.stats.played++;
+      if (won) save.stats.won++;
+    }
+    var payout = 0;
+    if (won && !st.paidOut && !st.freeReplay){
+      st.paidOut = true;
+      payout = clearPayout(st);
+      awardRunes(save.meta, payout);
+      save.lvl.solves++;
+      if (st.mode === 'daily'){
+        save.dailyResults[st.dailyKey] = { cleared: true, score: st.score, target: targetFor(st) };
+        applyDailyClear(save, todayKey());
+      }
+    }
+    persist(); renderAll();
+    if (won){
+      sfx('win');
+      var cells = boardEl.querySelectorAll('.cell.filled,.cell.house');
+      cells.forEach(function(el, i){
+        el.style.animationDelay = (Math.random() * 0.25) + 's';
+        el.classList.add('crumble');
+      });
+      setTimeout(function(){ showEndOverlay(st, true, payout); }, 850);
+    } else {
+      sfx('error');
+      showEndOverlay(st, false, 0);
+    }
+  }
+  function showEndOverlay(st, won, payout){
+    var card = $('overlayCard');
+    var tgt = targetFor(st);
+    if (won){
+      card.innerHTML = '<h2>' + (st.mode === 'daily' ? '📅 Daily Board cleared!' : '🎉 Board cleared!') + '</h2>' +
+        '<p>You scored <b>' + st.score + '</b> of ' + tgt + ' in ' + st.playsMade + ' plays.</p>' +
+        (payout ? '<p><b>+' + payout + ' Runes</b> banked — your bank never resets.</p>' : '<p>Free replay — no Runes this time, just the fun.</p>') +
+        (st.mode === 'daily'
+          ? '<button type="button" class="mbtn primary" id="ovLevels">🎯 Play Levels</button><button type="button" class="mbtn" id="ovAgain">↻ Replay today\'s board (free)</button>'
+          : '<button type="button" class="mbtn primary" id="ovNext">▶ Level ' + (st.level + 1) + '</button><button type="button" class="mbtn" id="ovAgain">↻ Replay this level</button>');
+    } else {
+      card.innerHTML = '<h2>Out of plays</h2>' +
+        '<p>You scored <b>' + st.score + '</b> of ' + tgt + '. So close — the next board is a fresh start.</p>' +
+        '<button type="button" class="mbtn primary" id="ovAgain">↻ Try again</button>' +
+        (st.mode === 'levels' ? '<button type="button" class="mbtn" id="ovLevels2">📅 Today\'s Daily Board</button>' : '<button type="button" class="mbtn" id="ovLevels">🎯 Play Levels</button>');
+    }
+    $('overlay').hidden = false;
+    var again = $('ovAgain'), next = $('ovNext'), lv = $('ovLevels') || $('ovLevels2');
+    if (again) again.addEventListener('click', function(){
+      $('overlay').hidden = true;
+      if (st.mode === 'daily') remakeDaily(st.freeReplay || !won ? (st.attempts + 1) : st.attempts, won && !st.freeReplay ? true : st.freeReplay);
+      else remakeLevels(st.level, false);
+    });
+    if (next) next.addEventListener('click', function(){
+      $('overlay').hidden = true;
+      save.boardLevel = st.level + 1;
+      remakeLevels(st.level + 1, false);
+    });
+    if (lv) lv.addEventListener('click', function(){
+      $('overlay').hidden = true;
+      save.mode = 'levels';
+      ensureLevels();
+      persist(); renderAll();
+    });
+  }
+  function remakeLevels(level, keepSeed){
+    save.boardLevel = level;
+    var seed = (Date.now() % 2147483647) || 7;
+    var tmp = { rngS: seed ^ (level * 7919) };
+    var starter = starterForLevel(level, save.hard, tmp);
+    save.game = newBoard({ mode:'levels', level: level, hard: save.hard, seed: seed, starter: starter, meta: save.meta });
+    save.mode = 'levels';
+    selRack = -1; swapMode = false; swapSel = {};
+    persist(); renderAll();
+  }
+  function remakeDaily(attempts, freeReplay){
+    var key = todayKey();
+    var seed = hashStr('wordstones-daily:' + key) + attempts * 131;
+    var st = newBoard({ mode:'daily', level: 0, hard: false, seed: seed, starter: dailyStarterFor(key), dailyKey: key, attempts: attempts, meta: save.meta });
+    st.freeReplay = !!freeReplay;
+    save.daily = st;
+    save.mode = 'daily';
+    selRack = -1; swapMode = false; swapSel = {};
+    persist(); renderAll();
+  }
+
+  /* ---------- pause menu + panels ---------- */
+  var PANELS = ['helpPanel','proPanel','shopPanel','boostPanel','themePanel','soundPanel','profilePanel','sharePanel'];
+  function closePanels(){ PANELS.forEach(function(id){ $(id).hidden = true; }); }
+  function openPanel(id){
+    $('pauseMenu').hidden = true;
+    closePanels();
+    $(id).hidden = false;
+    $(id).scrollIntoView({ behavior:'smooth', block:'start' });
+  }
+  $('pauseBtn').addEventListener('click', function(){
+    $('menuModeBtn').textContent = save.mode === 'daily' ? '🎯 Play Levels' : '📅 Today\'s Daily Board';
+    $('menuHardBtn').textContent = '🎯 Hard Boards: ' + (save.hard ? 'On' : 'Off') + (isUnlocked() ? '' : ' 🔒');
+    $('pauseMenu').hidden = false;
+  });
+  $('resumeBtn').addEventListener('click', function(){ $('pauseMenu').hidden = true; });
+  $('pauseMenu').addEventListener('click', function(ev){ if (ev.target === $('pauseMenu')) $('pauseMenu').hidden = true; });
+  $('menuModeBtn').addEventListener('click', function(){
+    $('pauseMenu').hidden = true;
+    save.mode = save.mode === 'daily' ? 'levels' : 'daily';
+    current();
+    selRack = -1; swapMode = false; swapSel = {};
+    persist(); renderAll();
+  });
+  $('menuHardBtn').addEventListener('click', function(){
+    if (!isUnlocked()){
+      openPanel('proPanel');
+      say('Hard Boards come with the Full Game unlock — see ⭐ Go further.', true);
+      return;
+    }
+    save.hard = !save.hard;
+    $('pauseMenu').hidden = true;
+    var st = current();
+    if (st.mode === 'levels' && st.playsMade === 0 && st.status === 'playing') remakeLevels(st.level, false);
+    say('Hard Boards ' + (save.hard ? 'ON — bigger targets, double Runes.' : 'off.'));
+    persist(); renderAll();
+  });
+  $('menuHelpBtn').addEventListener('click', function(){ openPanel('helpPanel'); });
+  $('menuShopBtn').addEventListener('click', function(){ renderShop(); openPanel('shopPanel'); });
+  $('menuBoostBtn').addEventListener('click', function(){ openPanel('boostPanel'); });
+  $('menuThemeBtn').addEventListener('click', function(){ renderThemes(); openPanel('themePanel'); });
+  $('menuSoundBtn').addEventListener('click', function(){ openPanel('soundPanel'); });
+  $('menuProfileBtn').addEventListener('click', function(){ renderProfile(); openPanel('profilePanel'); });
+  $('menuShareBtn').addEventListener('click', function(){ renderShare(); openPanel('sharePanel'); });
+  $('menuRestartBtn').addEventListener('click', function(){
+    $('pauseMenu').hidden = true;
+    var st = current();
+    if (st.mode === 'daily') remakeDaily(st.attempts + 1, st.freeReplay);
+    else remakeLevels(st.level, false);
+    say('Fresh board — new tiles, same target.');
+  });
+  $('helpClose').addEventListener('click', function(){ $('helpPanel').hidden = true; });
+  $('proClose').addEventListener('click', function(){ $('proPanel').hidden = true; });
+  $('shopClose').addEventListener('click', function(){ $('shopPanel').hidden = true; });
+  $('boostClose').addEventListener('click', function(){ $('boostPanel').hidden = true; });
+  $('themeClose').addEventListener('click', function(){ $('themePanel').hidden = true; });
+  $('soundClose').addEventListener('click', function(){ $('soundPanel').hidden = true; });
+  $('shareClose').addEventListener('click', function(){ $('sharePanel').hidden = true; });
+
+  /* ---------- rune shop + boosts ---------- */
+  function renderShop(){
+    $('shopBank').textContent = save.meta.bank;
+    var wrap = $('shopItems');
+    wrap.innerHTML = '';
+    SHOP.forEach(function(it){
+      var owned = it.perm && save.meta.owned[it.id];
+      var row = document.createElement('div');
+      row.className = 'shop-item';
+      row.innerHTML = '<div><div class="nm">' + it.name + '</div><div class="ds">' + it.desc + '</div></div>';
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'buy';
+      if (owned){ b.textContent = 'Owned ✓'; b.disabled = true; }
+      else {
+        b.textContent = it.price + ' Runes';
+        b.addEventListener('click', function(){
+          var res = buyUpgrade(save.meta, it.id);
+          if (res.ok){
+            sfx('play');
+            say(it.name + ' — yours! (−' + it.price + ' Runes)');
+            if (it.id === 'extraGuess'){
+              var st = current();
+              if (st.status === 'playing' && st.playsMade === 0) st.playsLeft = playsFor(save.meta);
+            }
+            if (it.id === 'vowelCharm'){ var st2 = current(); applyVowelCharm(st2, save.meta); }
+          } else if (res.reason === 'funds') say('You need ' + res.need + ' more Runes for that.', true);
+          persist(); renderShop(); renderAll();
+        });
+      }
+      row.appendChild(b);
+      wrap.appendChild(row);
+    });
+  }
+  var PACK_LINKS = {
+    150: 'https://buy.stripe.com/6oUaEZdgg9kp9xg4brdnW05',
+    900: 'https://buy.stripe.com/6oUdRb5NO8gl10KeQ5dnW06',
+    2000: 'https://buy.stripe.com/00wbJ3ekk2W124OeQ5dnW07',
+    4600: 'https://buy.stripe.com/fZu6oJa44gMR24O8rHdnW08'
+  };
+  var PACK_PRICES = { 150: '$0.99', 900: '$4.99', 2000: '$9.99', 4600: '$19.99' };
+  (function(){
+    var wrap = $('boostItems');
+    Object.keys(PACK_LINKS).forEach(function(amt){
+      var row = document.createElement('div');
+      row.className = 'shop-item';
+      row.innerHTML = '<div><div class="nm">' + amt + ' Runes</div><div class="ds">Top up your bank right now — spends exactly like earned Runes.</div></div>';
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'buy';
+      b.textContent = PACK_PRICES[amt];
+      b.setAttribute('data-boost-pack', amt);
+      b.addEventListener('click', function(){ window.location.href = PACK_LINKS[amt]; });
+      row.appendChild(b);
+      wrap.appendChild(row);
+    });
+  })();
+
+  /* ---------- themes ---------- */
+  function renderThemes(){
+    var wrap = $('themeGrid');
+    wrap.innerHTML = '';
+    THEMES.forEach(function(th){
+      var locked = !th.free && !isUnlocked();
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'theme-btn' + (save.prefs.theme === th.id ? ' active' : '');
+      var sw = ['--bg','--board','--tile','--accent'].map(function(k){ return '<span class="sw" style="background:' + th.vars[k] + '"></span>'; }).join('');
+      b.innerHTML = '<span class="tn">' + th.name + (locked ? ' 🔒' : '') + '</span>' + sw;
+      b.addEventListener('click', function(){
+        if (locked){ say('That theme comes with the Full Game unlock — tap 🛒 Store.', true); return; }
+        save.prefs.theme = th.id;
+        applyTheme(th.id);
+        persist(); renderThemes();
+      });
+      wrap.appendChild(b);
+    });
+  }
+
+  /* ---------- sound panel ---------- */
+  $('sfxToggle').checked = sound.sfx;
+  $('sfxToggle').addEventListener('change', function(){
+    sound.sfx = this.checked; storeSound();
+    if (sound.sfx) sfx('play');
+  });
+  document.querySelectorAll('input[name="musicOpt"]').forEach(function(r){
+    r.checked = (+r.value === sound.music);
+    r.addEventListener('change', function(){
+      sound.music = +r.value; storeSound();
+      if (sound.music) startMusic(); else stopMusic();
+    });
+  });
+
+  /* ---------- profile panel ---------- */
+  var AVATARS = ['🦊','🐢','🦉','🐝','🌵','🎲','🔤','⭐'];
+  function renderProfile(){
+    $('profileNameInput').value = profile.name || '';
+    var wrap = $('avatarOpts');
+    wrap.innerHTML = '';
+    AVATARS.forEach(function(a){
+      var b = document.createElement('button');
+      b.type = 'button'; b.textContent = a;
+      if (profile.avatar === a && !profile.photo) b.className = 'active';
+      b.addEventListener('click', function(){ profile.avatar = a; profile.photo = ''; renderProfile(); });
+      wrap.appendChild(b);
+    });
+    if (profile.photo){
+      var img = document.createElement('div');
+      img.innerHTML = '<img src="' + profile.photo + '" alt="Your photo" style="width:48px;height:48px;border-radius:12px;object-fit:cover;border:3px solid var(--accent);">';
+      wrap.appendChild(img);
+    }
+    $('profileStats').textContent = save.stats.played + ' boards played · ' + save.stats.won + ' cleared · Best streak ' + save.bestStreak + ' · Circle Level ' + levelInfo(save.meta.lifetime).level;
+  }
+  $('photoBtn').addEventListener('click', function(){ $('photoInput').click(); });
+  $('photoRemoveBtn').addEventListener('click', function(){ profile.photo = ''; renderProfile(); });
+  $('photoInput').addEventListener('change', function(){
+    var f = this.files && this.files[0];
+    if (!f) return;
+    var rd = new FileReader();
+    rd.onload = function(){ profile.photo = String(rd.result || ''); renderProfile(); };
+    rd.readAsDataURL(f);
+  });
+  $('profileSave').addEventListener('click', function(){
+    profile.name = $('profileNameInput').value.trim().slice(0, 24);
+    storeProfile();
+    $('profilePanel').hidden = true;
+    say('Profile saved.');
+  });
+  $('profileClose').addEventListener('click', function(){ $('profilePanel').hidden = true; });
+
+  /* ---------- share ---------- */
+  function shareText(){
+    var st = current();
+    var who = profile.name ? profile.name + ' · ' : '';
+    return who + 'I scored ' + st.score + ' on Word Stones ' + (st.mode === 'daily' ? '(today\'s Daily Board)' : 'Level ' + st.level) + ' — build words, bank Runes that never reset 🔤 ' + SHARE_URL;
+  }
+  function renderShare(){
+    $('sharePreview').textContent = shareText();
+    var enc = encodeURIComponent(SHARE_URL), txt = encodeURIComponent(shareText());
+    $('shareFb').href = 'https://www.facebook.com/sharer/sharer.php?u=' + enc;
+    $('shareX').href = 'https://twitter.com/intent/tweet?url=' + enc + '&text=' + txt;
+    $('shareWa').href = 'https://wa.me/?text=' + txt;
+  }
+  function doShare(){
+    var t = shareText();
+    if (navigator.share){ navigator.share({ text: t }).catch(function(){}); }
+    else if (navigator.clipboard){ navigator.clipboard.writeText(t); say('Copied — paste it anywhere to share.'); }
+    else say(t);
+  }
+  $('shareScoreBtn').addEventListener('click', doShare);
+  $('shareGameBtn').addEventListener('click', doShare);
+  $('shareCopyBtn').addEventListener('click', function(){
+    if (navigator.clipboard){ navigator.clipboard.writeText(SHARE_URL); say('Link copied.'); }
+  });
+
+  /* ---------- start gate / goal toggle ---------- */
+  goalEl.addEventListener('click', function(ev){
+    if (ev.target && ev.target.id === 'modeToggle'){
+      save.mode = save.mode === 'daily' ? 'levels' : 'daily';
+      current();
+      selRack = -1; swapMode = false; swapSel = {};
+      persist(); renderAll();
+    }
+  });
+  (function(){
+    var key = todayKey();
+    var done = save.dailyResults[key] && save.dailyResults[key].cleared;
+    $('gateLine').textContent = done
+      ? 'Today\'s Daily Board is cleared ✓ — the Levels are waiting.'
+      : '📅 Today\'s Daily Board is ready — starter word ' + dailyStarterFor(key) + '. Free to play.';
+  })();
+  $('startBtn').addEventListener('click', function(){
+    $('startGate').hidden = true;
+    document.body.classList.add('playing');
+    ac();
+    if (sound.music) startMusic();
+    renderAll();
+    teachShow('start', 'Your first word is already on the board — build off its letters. Tap a tile, then tap a square.');
+  });
+
+  /* ---------- boot ---------- */
+  applyTheme(save.prefs.theme);
+  current();
+  persist();
+  renderAll();
+  document.addEventListener('visibilitychange', function(){ if (document.hidden) persist(); });
+  window.addEventListener('pagehide', function(){ persist(); });
+
+  window.__ws = {
+    save: save,
+    current: current,
+    evaluatePlay: evaluatePlay,
+    findHintPlay: findHintPlay,
+    setDictionary: setDictionary,
+    remakeLevels: remakeLevels,
+    remakeDaily: remakeDaily
+  };
+}
+</script>
+</body>
+</html>
