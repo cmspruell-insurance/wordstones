@@ -3,14 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Word Stones — build words on the stone board</title>
+<title>Word Forge — build words on the stone board</title>
 <meta name="description" content="A solo word board that fills your screen: build words off the starter word, chase Double and Triple squares, clear boards to bank Runes that never reset. Free to play.">
-<link rel="canonical" href="https://wordstones.goldtouchstudio.com/">
+<link rel="canonical" href="https://www.sglifeinsurance.com/wordstones/">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔤</text></svg>">
-<meta property="og:title" content="Word Stones — build words on the stone board">
+<meta property="og:title" content="Word Forge — build words on the stone board">
 <meta property="og:description" content="Build words off the starter word, chase the bonus squares, clear the board and bank Runes that never reset. Free to play.">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://wordstones.goldtouchstudio.com/">
+<meta property="og:url" content="https://www.sglifeinsurance.com/wordstones/">
 <meta name="twitter:card" content="summary">
 <style>
   :root{
@@ -306,7 +306,7 @@ body{min-height:100dvh}
   <section class="workshop">
     <p class="workshop-main"><a href="https://www.sglifeinsurance.com/apps/">More Life Apps</a> · <a href="https://www.sglifeinsurance.com/games/">Play Games</a></p>
   </section>
-  <footer>Word Stones — the word board that keeps what you earn.<br>Made in Las Vegas.</footer>
+  <footer>Word Forge — the word board that keeps what you earn.<br>Made in Las Vegas.</footer>
 </div>
 
 <div id="pauseMenu" hidden>
@@ -343,7 +343,7 @@ body{min-height:100dvh}
 
 <div class="panel" id="proPanel" hidden>
   <h3>⭐ Go further — packs &amp; the upgrade shelf</h3>
-  <p><b>Word Stones is free to play</b> — the Levels, the Daily Board and the Classic Slate theme are all free, forever. The one-time $6.99 <b>Full Game</b> unlock opens the deeper content marked below — one payment, yours forever, no subscription. Already owned the game before? You keep everything, grandfathered — nothing to pay, nothing lost.</p>
+  <p><b>Word Forge is free to play</b> — the Levels, the Daily Board and the Classic Slate theme are all free, forever. The one-time $6.99 <b>Full Game</b> unlock opens the deeper content marked below — one payment, yours forever, no subscription. Already owned the game before? You keep everything, grandfathered — nothing to pay, nothing lost.</p>
   <p>🎯 <b>Hard Boards</b> <i>(Full Game unlock)</i> — higher targets and trickier starter words. Hard board clears pay <b>double Runes</b>.</p>
   <p>💡 <b>Free hints on Level boards</b> <i>(Full Game unlock)</i> — with the Full Game, the 💡 Hint button never spends your Hint Stones on Level boards. The Daily Board still spends them as always.</p>
   <p>🎨 <b>Board themes</b> — four full looks for your board and tiles. Classic Slate is free; the other three come with the <i>Full Game unlock</i>.</p>
@@ -403,7 +403,7 @@ body{min-height:100dvh}
 </div>
 
 <div class="panel" id="sharePanel" hidden>
-  <h3>📤 Share Word Stones</h3>
+  <h3>📤 Share Word Forge</h3>
   <p id="sharePreview"></p>
   <button type="button" class="btn primary" id="shareScoreBtn" style="margin:4px 4px 4px 0;">📣 Share my score</button>
   <button type="button" class="btn" id="shareGameBtn" style="margin:4px 0;">🎮 Share the game</button>
@@ -426,7 +426,7 @@ body{min-height:100dvh}
 <div class="panel" id="wordCardPanel" hidden>
   <h3>🏆 Your Word Card</h3>
   <div style="border:2px solid var(--accent);border-radius:14px;padding:14px;margin:10px 0;">
-    <p style="margin:2px 0;font-size:13px;letter-spacing:1px;">🔤 WORD STONES</p>
+    <p style="margin:2px 0;font-size:13px;letter-spacing:1px;">🔤 WORD FORGE</p>
     <p style="margin:6px 0;">Best word<br><b id="wcBest" style="font-size:24px;">—</b></p>
     <p style="margin:4px 0;">Total score <b id="wcScore">0</b> · Plays used <b id="wcPlays">0</b></p>
     <p style="margin:4px 0;" id="wcMode">🎯 Level 1</p>
@@ -477,7 +477,7 @@ body{min-height:100dvh}
    ============================================================================ */
 (function(){
   var CFG = {
-    name: 'Word Stones',
+    name: 'Word Forge',
     saveKey: 'wordstones-save-v1',
     altKeys: ['wordstones-profile-v1', 'wordstones-sound-v1'],
     perks: ['🎯 Hard Boards — higher targets and trickier starter words that pay double Runes', '🎨 Three more board themes, beyond the free Classic Slate', '💡 Hint Stones are free on Level boards — hints never spend your stones there', 'One payment, yours forever on this device — no subscription, no ads, no timers'],
@@ -779,7 +779,7 @@ var SAVE_KEY = 'wordstones-save-v1';
 var PROFILE_KEY = 'wordstones-profile-v1';
 var SOUND_KEY = 'wordstones-sound-v1';
 var UNLOCK_KEY = SAVE_KEY + ':unlock-v1';
-var SHARE_URL = 'https://wordstones.goldtouchstudio.com/';
+var SHARE_URL = 'https://www.sglifeinsurance.com/wordstones/';
 
 /* ---------------- dates / hashing / rng ---------------- */
 function pad2(n){ return (n < 10 ? '0' : '') + n; }
@@ -1983,7 +1983,7 @@ if (typeof document !== 'undefined' && document.getElementById && document.getEl
     st = st || lastCardState || current();
     var bw = st.bestWord || '—';
     var bp = typeof st.bestWordPts === 'number' ? st.bestWordPts : 0;
-    return 'I scored ' + st.score + ' in Word Stones — best word: ' + bw + ' (' + bp + '). Play: ' + SHARE_URL;
+    return 'I scored ' + st.score + ' in Word Forge — best word: ' + bw + ' (' + bp + '). Play: ' + SHARE_URL;
   }
   function renderWordCard(st){
     st = st || current();
@@ -2013,7 +2013,7 @@ if (typeof document !== 'undefined' && document.getElementById && document.getEl
   function shareText(){
     var st = current();
     var who = profile.name ? profile.name + ' · ' : '';
-    return who + 'I scored ' + st.score + ' on Word Stones ' + (st.mode === 'daily' ? '(today\'s Daily Board)' : 'Level ' + st.level) + ' — build words, bank Runes that never reset 🔤 ' + SHARE_URL;
+    return who + 'I scored ' + st.score + ' on Word Forge ' + (st.mode === 'daily' ? '(today\'s Daily Board)' : 'Level ' + st.level) + ' — build words, bank Runes that never reset 🔤 ' + SHARE_URL;
   }
   function renderShare(){
     $('sharePreview').textContent = shareText();
@@ -2287,6 +2287,61 @@ window.FBKit=(function(){
   if(ovEl) new MutationObserver(addBtn).observe(ovEl,{attributes:true,attributeFilter:['hidden']});
   window.__baWordstones={buildShareGrid:buildShareGrid,copyShareGrid:copyShareGrid};
 }catch(e){}})();
+</script>
+
+
+<style id="bv-style-wordstones">
+/* BV G2 — Word Forge visuals (display/motion only) */
+.cell.pending,.rtile{transition:background-color .35s ease,color .35s ease,box-shadow .35s ease}
+.cell.pending.bv-heat{background-color:var(--bv-heat-bg,#f4b942)!important;box-shadow:0 0 calc(var(--bv-heat-glow,0)*14px) rgba(255,110,20,.8),inset 0 -3px 0 rgba(0,0,0,.2)!important}
+.bv-rare{font-weight:900!important;text-shadow:1px 1px 0 rgba(0,0,0,.65),-1px -1px 0 rgba(255,255,255,.25)!important;position:relative}
+.bv-rare::after{content:"";position:absolute;top:3px;right:3px;width:7px;height:7px;background:linear-gradient(135deg,transparent 50%,#ffe66d 50%);clip-path:polygon(100% 0,0 0,100% 100%);filter:drop-shadow(0 0 3px #ffb020);pointer-events:none}
+#bv-trough{position:relative;max-width:540px;margin:2px auto;height:0;overflow:visible;pointer-events:none;z-index:60}
+#bv-trough .bv-trough-bar{height:14px;border-radius:0 0 12px 12px;background:linear-gradient(180deg,#3a4a6b,#141c2e);border:1px solid rgba(255,255,255,.2);opacity:0;transition:opacity .3s}
+#bv-trough.on .bv-trough-bar{opacity:1}
+#bv-quench-word{position:absolute;left:50%;transform:translateX(-50%);top:-46px;font-weight:900;font-size:26px;letter-spacing:3px;color:#ff8c2e;text-shadow:0 0 14px rgba(255,110,20,.9);opacity:0;white-space:nowrap}
+#bv-quench-word.drop{opacity:1;transition:top .55s ease,opacity .3s;top:2px}
+#bv-steam{position:absolute;inset:-6px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.85),rgba(255,255,255,0) 70%);opacity:0;pointer-events:none}
+#bv-steam.on{opacity:.85;transition:opacity .4s}
+#bv-quench-line{text-align:center;font-weight:900;letter-spacing:2px;color:#c8ccd4;text-shadow:0 1px 0 #000,0 -1px 0 rgba(255,255,255,.3);min-height:22px;font-size:17px}
+@media (prefers-reduced-motion:reduce){#bv-quench-word.drop{transition:none}}
+</style>
+<script id="bv-script-wordstones">
+(function(){
+ var reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ var board=document.getElementById('board');
+ var trough=document.createElement('div');trough.id='bv-trough';trough.setAttribute('data-bv-feature','G13');trough.innerHTML='<div id="bv-quench-word"></div><div id="bv-steam"></div><div class="bv-trough-bar"></div>';
+ if(board&&board.parentNode)board.parentNode.insertBefore(trough,board.nextSibling);
+ var line=document.createElement('div');line.id='bv-quench-line';line.setAttribute('data-bv-feature','G13-line');trough.parentNode.insertBefore(line,trough.nextSibling);
+ var RARE={Q:1,Z:1,X:1,J:1};
+ function tagRare(root){(root||document).querySelectorAll('.cell,.rtile').forEach(function(el){var txt=(el.textContent||'').trim().toUpperCase();var L=txt.charAt(0);if(RARE[L]&&(el.classList.contains('filled')||el.classList.contains('pending')||el.classList.contains('rtile')))el.classList.add('bv-rare');});}
+ function heatColor(h){ // cool iron #2b3c5f -> ember #b33c12 -> bright #ffb020
+   function mix(a,b,t){return a.map(function(v,i){return Math.round(v+(b[i]-v)*t)})}
+   var c=h<0.5?mix([43,60,95],[179,60,18],h*2):mix([179,60,18],[255,176,32],(h-0.5)*2);
+   return 'rgb('+c.join(',')+')';}
+ function applyHeat(){
+   var pb=document.getElementById('playBtn');var val=0;if(pb){var m=/PLAY\s*·\s*(\d+)/.exec(pb.textContent||'');if(m)val=+m[1];}
+   var pend=document.querySelectorAll('.cell.pending');var h=Math.max(0,Math.min(1,val/50));
+   pend.forEach(function(el){el.classList.add('bv-heat');el.style.setProperty('--bv-heat-bg',heatColor(h));el.style.setProperty('--bv-heat-glow',h);el.dataset.bvHeat=h.toFixed(2);});
+   return {value:val,heat:h,count:pend.length};}
+ function quench(word){
+   word=(word||'FORGING').toUpperCase();var qw=document.getElementById('bv-quench-word'),st=document.getElementById('bv-steam');
+   trough.classList.add('on');qw.textContent=word;qw.classList.remove('drop');void qw.offsetWidth;
+   if(reduced){line.textContent=word;line.dataset.bvWord=word;trough.classList.remove('on');return word;}
+   qw.classList.add('drop');
+   setTimeout(function(){st.classList.add('on');if(board)board.style.filter='blur(1.5px) brightness(1.2)';},560);
+   setTimeout(function(){st.classList.remove('on');if(board)board.style.filter='';line.textContent=word;line.dataset.bvWord=word;qw.style.opacity='0';trough.classList.remove('on');},1500);
+   return word;}
+ // live: capture word on PLAY click before pending clears
+ document.addEventListener('click',function(e){if(e.target&&e.target.id==='playBtn'){var letters=[];document.querySelectorAll('.cell.pending').forEach(function(el){letters.push((el.textContent||'').trim().charAt(0));});var w=letters.join('');if(w.length>=7)quench(w);}},true);
+ setInterval(function(){applyHeat();tagRare(document);},450);
+ window.__bv={product:'wordstones',features:{
+   G13:{trigger:function(o){o=o||{};return quench(o.word||'QUENCHED');},el:trough,line:line},
+   G14:{trigger:function(v){var r=applyHeat();if(!r.count){var h=v!=null?v:0.8;document.querySelectorAll('.rtile').forEach(function(el,i){if(i<3){el.classList.add('bv-heat');el.style.setProperty('--bv-heat-bg',heatColor(h));el.dataset.bvHeat=h;}});return {value:r.value,heat:h,count:3,demo:true};}return r;},apply:applyHeat},
+   G15:{trigger:function(){tagRare(document);var n=document.querySelectorAll('.bv-rare').length;if(!n){var d=document.createElement('button');d.className='rtile bv-rare';d.id='bv-rare-demo';d.textContent='Q';line.parentNode.insertBefore(d,line.nextSibling);n=1;}return n;}}
+ }};
+ try{localStorage.setItem('wordstones.bv.v1',JSON.stringify({g15:1}));}catch(e){}
+})();
 </script>
 
 </body>
