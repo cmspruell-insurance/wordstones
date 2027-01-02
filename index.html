@@ -5206,5 +5206,119 @@ render();
 </script>
 <!-- /JAN1 wordstones #17 -->
 <div style="height:58vh"></div>
+
+<!-- JAN2 wordstones #17 -->
+<section class="d02" id="jan2-wordstones-17">
+<style>
+.d02{border:2px solid #C62828;border-radius:16px;padding:16px;margin:22px auto;max-width:560px;background:#fff;color:#212121;font-family:inherit}
+.d02 h3{margin:0 0 6px;font-size:1.12rem;color:#C62828}
+.d02 p{margin:4px 0;line-height:1.45}
+.d02 .status{font-weight:700;margin-top:10px;min-height:1.3em}
+.d02 button{font-size:1rem;padding:12px 14px;border-radius:12px;border:2px solid #C62828;background:#fff;color:#212121;cursor:pointer;min-height:48px}
+.d02 button.done{background:#C62828;color:#fff}
+.d02 button:active{transform:scale(.97)}
+.d02 input[type=text],.d02 textarea,.d02 select{font-size:1rem;padding:11px;border-radius:10px;border:2px solid #9E9E9E;width:100%;box-sizing:border-box;margin:4px 0;min-height:48px}
+.d02 .row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.d02 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
+.d02 .grid .cell{min-height:56px;font-size:1.2rem}
+.d02 .card{border:2px dashed #C62828;border-radius:12px;padding:12px;margin:10px 0;background:#FFEBEE}
+.d02 .big{font-size:1.3rem;text-align:center;padding:8px}
+.d02 .scene{font-size:1.6rem;text-align:center;padding:10px;letter-spacing:.1em}
+.d02 .bar{height:12px;background:#FFCDD2;border-radius:6px;overflow:hidden;margin:8px 0}
+.d02 .bar i{display:block;height:100%;background:linear-gradient(90deg,#FFD54F,#FF8F00);width:0%}
+.d02 .flip{transform:rotate(180deg);border:1px dashed #9E9E9E;border-radius:12px;padding:10px;margin:10px 0}
+.d02 ul.lst{list-style:none;padding:0;margin:8px 0}
+.d02 ul.lst li{border:1px solid #E0E0E0;border-radius:10px;padding:8px 10px;margin:6px 0}
+.d02 .holdbar{height:10px;background:#FFCDD2;border-radius:6px;overflow:hidden;margin:8px 0}
+.d02 .holdbar i{display:block;height:100%;background:#C62828;width:0%}
+body.fm-on section.d02{display:none!important}
+</style>
+<h3>🃏 Word Ace Card</h3>
+<p>The daily word becomes a make-your-own ace card: its letter colours set the suit and frame, and a small budget is spent across the extras on the postcard.</p><label>Today’s word <input type="text" class="w" placeholder="e.g. LANTERN"></label><p>Suit from its letters: <strong class="suit">— type the word —</strong></p><p><strong>Point budget: 5</strong> — a stronger extra costs you elsewhere. Pick what this one is really about:</p><div class="row"><button type="button" data-k="📖 Definition" data-c="2">📖 Definition · 2 pts</button><button type="button" data-k="✒️ Example sentence" data-c="2">✒️ Example sentence · 2 pts</button><button type="button" data-k="🔊 Voice pronunciation" data-c="2">🔊 Voice pronunciation · 2 pts</button></div><div class="bar"><i class="fill"></i></div><p class="left"></p><div class="row"><button type="button" class="build">Make my Ace Card</button></div><div class="card built" hidden></div>
+<p class="status" role="status"></p>
+</section>
+<script>
+(function(){
+var root=document.getElementById('jan2-wordstones-17');
+if(!root) return;
+var KEY='jan2.wordstones.17.v1';
+function load(){ try{ return JSON.parse(localStorage.getItem(KEY))||{}; }catch(e){ return {}; } }
+function save(d){ try{ localStorage.setItem(KEY, JSON.stringify(d)); }catch(e){} }
+function say(t){ root.querySelector('.status').textContent=t; }
+
+var d=load(); if(!d.picks) d.picks={};
+var BUDGET=5;
+function total(){ return Object.keys(d.picks).reduce(function(a,k){ return a+(d.picks[k]?parseInt(root.querySelector('button[data-k="'+k+'"]').getAttribute('data-c'),10):0); },0); }
+function render(){
+ root.querySelectorAll('button[data-k]').forEach(function(b){ b.classList.toggle('done', !!d.picks[b.getAttribute('data-k')]); });
+ var t=total();
+ root.querySelector('.fill').style.width=Math.min(100,t/BUDGET*100)+'%';
+ root.querySelector('.left').textContent='Spent '+t+' of '+BUDGET+' points'+(t>=BUDGET?' — pot is empty, trade something out to change.':'');
+ if(d.built){ var c=root.querySelector('.built'); c.hidden=false; c.innerHTML='<strong>Built:</strong> '+Object.keys(d.picks).filter(function(k){return d.picks[k];}).join(' + ')+'<br>'+'One word, dressed as an ace — the budget chose what this word is for.'; say('Built inside the budget — fair by construction.'); }
+}
+root.querySelectorAll('button[data-k]').forEach(function(b){ b.addEventListener('click', function(){ var k=b.getAttribute('data-k'); var c=parseInt(b.getAttribute('data-c'),10); if(d.picks[k]){ d.picks[k]=false; } else if(total()+c>BUDGET){ say('That would break the budget — a stronger extra costs you elsewhere. Trade something out first.'); return; } else d.picks[k]=true; d.built=false; save(d); render(); }); });
+root.querySelector('.build').addEventListener('click', function(){ if(!Object.keys(d.picks).some(function(k){return d.picks[k];})){ say('Spend at least one point first.'); return; } d.built=true; save(d); render(); });
+render();
+
+
+var wIn=root.querySelector('.w'); if(wIn) wIn.addEventListener('input', function(){ var w=wIn.value.trim().toUpperCase(); if(w.length>=2){ var suits=['♠️ Spades','♥️ Hearts','♦️ Diamonds','♣️ Clubs']; root.querySelector('.suit').textContent=suits[w.charCodeAt(0)%4]+' — set by '+w+'’s first letter'; } });
+})();
+</script>
+<!-- /JAN2 wordstones #17 -->
+
+<!-- JAN2 wordstones #28 -->
+<section class="d02" id="jan2-wordstones-28">
+<style>
+.d02{border:2px solid #C62828;border-radius:16px;padding:16px;margin:22px auto;max-width:560px;background:#fff;color:#212121;font-family:inherit}
+.d02 h3{margin:0 0 6px;font-size:1.12rem;color:#C62828}
+.d02 p{margin:4px 0;line-height:1.45}
+.d02 .status{font-weight:700;margin-top:10px;min-height:1.3em}
+.d02 button{font-size:1rem;padding:12px 14px;border-radius:12px;border:2px solid #C62828;background:#fff;color:#212121;cursor:pointer;min-height:48px}
+.d02 button.done{background:#C62828;color:#fff}
+.d02 button:active{transform:scale(.97)}
+.d02 input[type=text],.d02 textarea,.d02 select{font-size:1rem;padding:11px;border-radius:10px;border:2px solid #9E9E9E;width:100%;box-sizing:border-box;margin:4px 0;min-height:48px}
+.d02 .row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.d02 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
+.d02 .grid .cell{min-height:56px;font-size:1.2rem}
+.d02 .card{border:2px dashed #C62828;border-radius:12px;padding:12px;margin:10px 0;background:#FFEBEE}
+.d02 .big{font-size:1.3rem;text-align:center;padding:8px}
+.d02 .scene{font-size:1.6rem;text-align:center;padding:10px;letter-spacing:.1em}
+.d02 .bar{height:12px;background:#FFCDD2;border-radius:6px;overflow:hidden;margin:8px 0}
+.d02 .bar i{display:block;height:100%;background:linear-gradient(90deg,#FFD54F,#FF8F00);width:0%}
+.d02 .flip{transform:rotate(180deg);border:1px dashed #9E9E9E;border-radius:12px;padding:10px;margin:10px 0}
+.d02 ul.lst{list-style:none;padding:0;margin:8px 0}
+.d02 ul.lst li{border:1px solid #E0E0E0;border-radius:10px;padding:8px 10px;margin:6px 0}
+.d02 .holdbar{height:10px;background:#FFCDD2;border-radius:6px;overflow:hidden;margin:8px 0}
+.d02 .holdbar i{display:block;height:100%;background:#C62828;width:0%}
+body.fm-on section.d02{display:none!important}
+</style>
+<h3>🎴 Borrow-the-Deck Day</h3>
+<p>Beat the themed word set and it lends you its whole deck for tomorrow (the Rental Deck rule): tomorrow’s practice runs on the borrowed set’s words, then it politely goes home. Nothing is kept, bought, or lost.</p><ul class="lst set"></ul><div class="card loan" hidden></div>
+<p class="status" role="status"></p>
+</section>
+<script>
+(function(){
+var root=document.getElementById('jan2-wordstones-28');
+if(!root) return;
+var KEY='jan2.wordstones.28.v1';
+function load(){ try{ return JSON.parse(localStorage.getItem(KEY))||{}; }catch(e){ return {}; } }
+function save(d){ try{ localStorage.setItem(KEY, JSON.stringify(d)); }catch(e){} }
+function say(t){ root.querySelector('.status').textContent=t; }
+
+var d=load(); if(!d.done) d.done={};
+var WORDS=['HARBOR','LANTERN','MEADOW'];
+function render(){
+ var ul=root.querySelector('.set'); ul.innerHTML='';
+ WORDS.forEach(function(w){ var li=document.createElement('li'); li.innerHTML='📖 '+w+' '; var b=document.createElement('button'); b.type='button'; b.textContent=d.done[w]?'✓ Beaten':'Beat this word'; b.addEventListener('click', function(){ d.done[w]=true; save(d); render(); }); li.appendChild(b); ul.appendChild(li); });
+ var n=Object.keys(d.done).length;
+ var c=root.querySelector('.loan');
+ if(n>=3){ c.hidden=false; c.innerHTML='🎴 <strong>Deck borrowed for tomorrow:</strong> HARBOR · LANTERN · MEADOW — tomorrow’s practice runs on these. Then the deck goes home, as agreed.'; say('Set beaten — the deck is yours for a day, and only a day.'); }
+ else say('Beaten '+n+' of 3 — finish the set to borrow its deck.');
+}
+render();
+
+})();
+</script>
+<!-- /JAN2 wordstones #28 -->
 </body>
 </html>
